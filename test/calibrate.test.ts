@@ -1,0 +1,90 @@
+import { describe, expect, it } from 'vitest';
+import { matchOffset, OffsetEstimator, SubtitleSync } from '../src/muter/calibrate';
+
+const say = (text: string, start: number) => text.split(' ').map((t, i) => ({ text: t, start: start + i * 0.3 }));
+const cues = [
+  { begin: 10, end: 12, text: 'Where were you last night?' },
+  { begin: 13, end: 15, text: 'I was at the theater, alone.' },
+  { begin: 40, end: 42, text: 'We have to leave right now.' },
+  { begin: 50, end: 52, text: 'Nobody told me about the train.' },
+];
+
+describe('matchOffset', () => {
+  it('returns audio minus subtitle time', () => {
+    expect(matchOffset(cues, say('where were you last night', 10.4))).toBeCloseTo(0.4, 6);
+  });
+  it('finds a cue in the middle of a longer utterance', () => {
+    expect(matchOffset(cues, say('um okay so where were you last night buddy', 9.3))).toBeCloseTo(0.2, 6);
+  });
+  it('tolerates a dropped word', () => {
+    expect(matchOffset(cues, say('we have to leave now', 40.1))).toBeCloseTo(0.1, 6);
+  });
+  it('finds large offsets within the search range only', () => {
+    expect(matchOffset(cues, say('we have to leave right now', 70))).toBeCloseTo(30, 6);
+    expect(matchOffset(cues, say('we have to leave right now', 300))).toBeNull();
+  });
+  it('rejects weak overlap and short phrases', () => {
+    expect(matchOffset(cues, say('where is the blue cat', 10))).toBeNull();
+    expect(matchOffset(cues, say('where were', 10))).toBeNull();
+  });
+});
+
+describe('OffsetEstimator', () => {
+  it('locks once three samples agree, ignoring an outlier', () => {
+    const e = new OffsetEstimator();
+    e.add(0.1);
+    e.add(0.2);
+    expect(e.estimate).toMatchObject({ locked: false, offset: 0 });
+    e.add(12);
+    e.add(0.15);
+    expect(e.estimate.locked).toBe(true);
+    expect(e.estimate.offset).toBeCloseTo(0.15, 6);
+  });
+  it('does not lock on scattered samples', () => {
+    const e = new OffsetEstimator();
+    [0, 3, 9].forEach((x) => e.add(x));
+    expect(e.estimate.locked).toBe(false);
+  });
+  it('moves to a new offset after three lines (ad break)', () => {
+    const e = new OffsetEstimator();
+    for (let i = 0; i < 12; i++) e.add(0.1);
+    [30.1, 30.2, 30.1].forEach((x) => e.add(x));
+    expect(e.estimate.offset).toBeCloseTo(30.1, 6);
+  });
+});
+
+describe('SubtitleSync', () => {
+  const other = [{ begin: 10, end: 12, text: 'Completely different words are here.' }];
+  const hearAll = (s: SubtitleSync) => cues.forEach((c) => s.hear(say(c.text.toLowerCase(), c.begin + 0.2)));
+
+  it('assumes the newest file, then locks with an offset', () => {
+    const s = new SubtitleSync();
+    expect(s.state).toBe('none');
+    s.add('a', cues);
+    expect(s.state).toBe('assumed');
+    hearAll(s);
+    expect(s.state).toBe('locked');
+    expect(s.estimate.offset).toBeCloseTo(0.2, 6);
+  });
+  it('keeps a confirmed file when another one is prefetched', () => {
+    const s = new SubtitleSync();
+    s.add('a', cues);
+    hearAll(s);
+    s.add('next-episode', other);
+    expect(s.cues).toBe(cues);
+  });
+  it('switches to the file that matches the audio', () => {
+    const s = new SubtitleSync();
+    s.add('film', cues);
+    s.add('trailer', other);
+    expect(s.cues).toBe(other);
+    hearAll(s);
+    expect(s.cues).toBe(cues);
+  });
+  it('reports failure when speech never matches', () => {
+    const s = new SubtitleSync();
+    s.add('a', cues);
+    for (let i = 0; i < 8; i++) s.hear(say('this is not in the subtitles', 20 + i));
+    expect(s.state).toBe('failed');
+  });
+});

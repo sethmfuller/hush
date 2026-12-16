@@ -1,0 +1,106 @@
+{
+ "engine": "moonshine-tiny-wasm",
+ "clip": "snr0",
+ "loadMs": 2576,
+ "wallS": 24.8,
+ "profane": [
+  {
+   "w": "damn",
+   "trueStart": 0.349,
+   "trueEnd": 0.6,
+   "detected": true,
+   "masked": false,
+   "latencyS": 2.53,
+   "tsStartErr": null,
+   "tsEndErr": null
+  },
+  {
+   "w": "hell",
+   "trueStart": 4.463,
+   "trueEnd": 4.508,
+   "detected": true,
+   "masked": false,
+   "latencyS": 0.688,
+   "tsStartErr": null,
+   "tsEndErr": null
+  },
+  {
+   "w": "ass",
+   "trueStart": 6.036,
+   "trueEnd": 6.358,
+   "detected": true,
+   "masked": false,
+   "latencyS": 0.862,
+   "tsStartErr": null,
+   "tsEndErr": null
+  },
+  {
+   "w": "shit",
+   "trueStart": 8.795,
+   "trueEnd": 8.853,
+   "detected": true,
+   "masked": false,
+   "latencyS": 0.374,
+   "tsStartErr": null,
+   "tsEndErr": null
+  },
+  {
+   "w": "crap",
+   "trueStart": 11.186,
+   "trueEnd": 11.476,
+   "detected": true,
+   "masked": false,
+   "latencyS": 0.78,
+   "tsStartErr": null,
+   "tsEndErr": null
+  },
+  {
+   "w": "bullshit",
+   "trueStart": 15.175,
+   "trueEnd": 15.473,
+   "detected": true,
+   "masked": false,
+   "latencyS": 0.761,
+   "tsStartErr": null,
+   "tsEndErr": null
+  }
+ ],
+ "recall": "6/6",
+ "latencyMedian": 0.78,
+ "latencyMax": 2.53,
+ "extraFlagged": [],
+ "censorSeen": [],
+ "windowS": 6,
+ "hopS": 1,
+ "calls": 24,
+ "infMsMean": 209.1,
+ "infMsP95": 250.91500000283122,
+ "infMsMax": 254.21000000089407,
+ "segmentMsMean": 104.7,
+ "segmentWER": 0.1,
+ "segmentTexts": [
+  "Well damn, that was the worst call I have ever",
+  "What the hell are you doing out there? You stupid ass",
+  "I do not give a shit about the score tonight",
+  "Oh crap he missed the shotgun now we are losing",
+  "That is bullshit and you know it. Code",
+  "The team played a great game and the crowd locked it."
+ ],
+ "cpuCores": {
+  "renderer": 0.7,
+  "gpu": 0,
+  "utility": 0,
+  "browser": 0
+ },
+ "info": {
+  "ua": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36",
+  "webgpu": {
+   "vendor": "apple",
+   "arch": "metal-3",
+   "desc": ""
+  },
+  "isolated": true,
+  "cores": 6
+ },
+ "chromeNote": ""
+}
