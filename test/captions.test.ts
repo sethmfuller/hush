@@ -13,6 +13,12 @@ describe('cleanCaption', () => {
     expect(clean('That is MUDCRUD')).toBe('That is ___');
     expect(clean('Darn!')).toBe('___!');
   });
+  it('blanks a whole phrase as one gap, across punctuation', () => {
+    const spoilers = compileBlocklist(['who wins', 'red team']);
+    expect(cleanCaption('So, who wins? The Red Team!', spoilers)).toBe('So, ___? The ___!');
+    expect(cleanCaption('Who—wins', spoilers)).toBe('___');
+    expect(cleanCaption('who won', spoilers)).toBe('who won');
+  });
   it('leaves clean text exactly as it was', () => {
     for (const t of ['Heckle,  heckler  crate .', '', '♪ la la ♪', 'one\ntwo']) expect(clean(t)).toBe(t);
   });

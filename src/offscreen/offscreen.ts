@@ -1,5 +1,5 @@
 import type { Message, ToPopup } from '../shared/messages';
-import { DEFAULTS, type Settings } from '../shared/settings';
+import { DEFAULTS, mutedEntries, type Settings } from '../shared/settings';
 import { compileBlocklist, WordMatcher } from '../muter/match';
 import { DEFAULT_PLAN, planMuteWindow, type MuteWindow } from '../muter/plan';
 import { buildGainAutomation } from '../muter/automation';
@@ -38,7 +38,7 @@ let zeroRunMs = 0;
 let snapshot = emptySnapshot();
 
 let settings: Settings = DEFAULTS;
-let matcher = new WordMatcher(compileBlocklist(DEFAULTS.words));
+let matcher = new WordMatcher(compileBlocklist(mutedEntries(DEFAULTS)));
 /** `reported` is set once the popup has been told that the window started to play. */
 let windows: (MuteWindow & { reported?: boolean })[] = [];
 let recognizer: Recognizer | null = null;
@@ -82,7 +82,7 @@ function reportSubs(): void {
 
 /** Re-plan from the current cues, word list, clock and offset. Cheap enough to run on every clock sample. */
 function planSubtitles(rebuild: boolean): void {
-  if (rebuild) mediaWindows = buildMediaWindows(sync.cues, compileBlocklist(settings.words), settings.subMarginSec);
+  if (rebuild) mediaWindows = buildMediaWindows(sync.cues, compileBlocklist(mutedEntries(settings)), settings.subMarginSec);
   refreshDelay();
   if (ctx) {
     subWindows = subtitlesActive() && clock ? planFromMedia(mediaWindows, clock, sync.estimate.offset, ctx.currentTime, HORIZON_SEC, currentDelay) : [];
@@ -189,7 +189,7 @@ function stopRecognizer(): void {
 
 function applySettings(next: Settings): void {
   settings = next;
-  matcher.setPredicate(compileBlocklist(next.words));
+  matcher.setList(compileBlocklist(mutedEntries(next)));
   if (!ctx || !delay) return;
   planSubtitles(true);
 }
@@ -205,7 +205,7 @@ async function startCapture(streamId: string, initial: Settings): Promise<void> 
   startedMutes.clear();
   subsNote = '';
   lastSubsStatus = '';
-  matcher = new WordMatcher(compileBlocklist(settings.words));
+  matcher = new WordMatcher(compileBlocklist(mutedEntries(settings)));
   windows = [];
   try {
     const constraints = {

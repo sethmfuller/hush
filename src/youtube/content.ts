@@ -2,10 +2,10 @@
 // the video's clock, so the audio engine can schedule mutes ahead of time.
 import type { Message } from '../shared/messages';
 import { pageData } from '../shared/page-message';
-import { compileBlocklist } from '../muter/match';
+import { compileBlocklist, type Blocklist } from '../muter/match';
 import { cleanCaption } from '../prime/captions';
 import type { Cue } from '../prime/ttml';
-import { loadSettings, SETTINGS_KEY } from '../shared/settings';
+import { loadSettings, mutedEntries, SETTINGS_KEY } from '../shared/settings';
 import { pageVideoId, parseTimedText } from './timedtext';
 
 const NOTE_WAITING = 'No English captions loaded for this video yet.';
@@ -126,7 +126,7 @@ const timer = setInterval(tick, 250);
 for (const ev of ['loadstart', 'play', 'playing', 'pause', 'seeking', 'seeked', 'ratechange', 'waiting']) document.addEventListener(ev, tick, true);
 
 // ---- caption cleaning ----
-let isBlocked: ((word: string) => boolean) | null = null;
+let isBlocked: Blocklist | null = null;
 
 function cleanTree(root: Node): void {
   if (!isBlocked) return;
@@ -158,7 +158,7 @@ function watchCaptions(player: HTMLElement | null): void {
 
 // Captions are always cleaned, even when the tab is not captured.
 async function applyCaptionSettings(): Promise<void> {
-  isBlocked = compileBlocklist((await loadSettings()).words);
+  isBlocked = compileBlocklist(mutedEntries(await loadSettings()));
   if (watched) cleanTree(watched);
 }
 void applyCaptionSettings();
