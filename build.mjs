@@ -29,7 +29,7 @@ const voskWorker = {
       let worker = decoded.substring(decoded.indexOf('\n', 10) + 1);
       // Extension CSP forbids eval. The only use is Emscripten's embind naming wrapper functions
       // with `new Function`; return the body unchanged and just set its name.
-      const evalRe = /return new Function\("body","return function "\+name\+"\(\) \{\\n"\+'    "use strict";'\+"    return body\.apply\(this, arguments\);\\n"\+"\};\\n"\)\(body\)/;
+      const evalRe = /return new Function\("body","return function "\+name\+"\(\) \{\\n"\+' {4}"use strict";'\+" {4}return body\.apply\(this, arguments\);\\n"\+"\};\\n"\)\(body\)/;
       if (!evalRe.test(worker)) throw new Error('vosk worker: createNamedFunction pattern not found; its build changed');
       worker = worker.replace(evalRe, 'try{Object.defineProperty(body,"name",{value:name})}catch(e){}return body');
       // Embind also builds invoker functions from strings. Replace both generators with closures that do the same work.

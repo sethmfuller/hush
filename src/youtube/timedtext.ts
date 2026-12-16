@@ -21,7 +21,7 @@ const NOT_SPEECH = /\[(?!__\])[^\]]*\]|>>+/g;
 
 const words = (text: string): string[] =>
   text
-    .replace(/[​‎‏﻿]/g, '')
+    .replace(/[\u200b\u200e\u200f\ufeff]/g, '')
     .replace(YT_MASK, ` ${MASKED} `)
     .replace(NOT_SPEECH, ' ')
     .split(/\s+/)

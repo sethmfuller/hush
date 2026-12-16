@@ -1,6 +1,7 @@
 // Isolated-world script on Prime Video: parses subtitle files found by hook-main.ts and
 // reports the video's clock, so the audio engine can schedule mutes ahead of time.
 import type { Message } from '../shared/messages';
+import { pageData } from '../shared/page-message';
 import { compileBlocklist } from '../muter/match';
 import { loadSettings, SETTINGS_KEY } from '../shared/settings';
 import { addedText, cleanCaption, isCurrentCue } from './captions';
@@ -18,14 +19,15 @@ function send(msg: Message): void {
   }
 }
 
-window.addEventListener('message', (e: MessageEvent) => {
-  if (e.source !== window || e.data?.source !== 'hush') return;
-  if (e.data.type === 'note') {
-    note = String(e.data.text).slice(0, 200);
+window.addEventListener('message', (e: MessageEvent<unknown>) => {
+  const d = pageData(e, 'hush');
+  if (!d) return;
+  if (d.type === 'note') {
+    note = String(d.text).slice(0, 200);
     send({ target: 'background', type: 'subs-note', text: note });
-  } else if (e.data.type === 'subtitle' && typeof e.data.text === 'string') {
-    const set = { id: String(e.data.id), cues: parseTtml(e.data.text) };
-    if (e.data.parsed) {
+  } else if (d.type === 'subtitle' && typeof d.text === 'string') {
+    const set = { id: String(d.id), cues: parseTtml(d.text) };
+    if (d.parsed) {
       // Text the player was parsing. Pieces of a stream may use their own clock, so only take whole files.
       const last = set.cues[set.cues.length - 1];
       if (!last || last.end - set.cues[0]!.begin < 300) return;

@@ -115,15 +115,20 @@ if (__TEST__) {
 }
 
 // The offscreen document cannot use chrome.storage, so relay setting changes.
-chrome.storage.onChanged.addListener(async (changes, area) => {
-  if (area !== 'local' || !changes[SETTINGS_KEY] || !(await getSession())) return;
-  const settings = await loadSettings();
-  void sendToOffscreen({ target: 'offscreen', type: 'settings', settings }, 1).catch(() => {});
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area !== 'local' || !changes[SETTINGS_KEY]) return;
+  void (async () => {
+    if (!(await getSession())) return;
+    const settings = await loadSettings();
+    await sendToOffscreen({ target: 'offscreen', type: 'settings', settings }, 1);
+  })().catch(() => {});
 });
 
-chrome.tabs.onRemoved.addListener(async (tabId) => {
-  const s = await getSession();
-  if (s && s.tabId === tabId) await stop();
+chrome.tabs.onRemoved.addListener((tabId) => {
+  void (async () => {
+    const s = await getSession();
+    if (s && s.tabId === tabId) await stop();
+  })();
 });
 
 async function relayFromPage(msg: ToOffscreen, tabId: number | undefined): Promise<void> {

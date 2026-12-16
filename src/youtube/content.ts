@@ -1,6 +1,7 @@
 // Isolated-world script on YouTube: parses the caption files found by hook-main.ts and reports
 // the video's clock, so the audio engine can schedule mutes ahead of time.
 import type { Message } from '../shared/messages';
+import { pageData } from '../shared/page-message';
 import { compileBlocklist } from '../muter/match';
 import { cleanCaption } from '../prime/captions';
 import type { Cue } from '../prime/ttml';
@@ -53,17 +54,19 @@ function requestCaptions(): void {
   window.postMessage({ source: 'hush-content', type: 'load-captions', videoId, firstTry: tries === 1 }, window.location.origin);
 }
 
-window.addEventListener('message', (e: MessageEvent) => {
-  if (e.source !== window || e.data?.source !== 'hush') return;
-  if (e.data.type === 'no-captions' && e.data.videoId === videoId) {
+window.addEventListener('message', (e: MessageEvent<unknown>) => {
+  const d = pageData(e, 'hush');
+  if (!d) return;
+  if (d.type === 'no-captions' && d.videoId === videoId) {
     tries = MAX_TRIES + 1;
     setNote(NOTE_NONE);
   }
-  if (e.data.type !== 'timedtext' || typeof e.data.text !== 'string') return;
-  const file = { videoId: String(e.data.videoId), id: String(e.data.id), cues: [] as Cue[] };
+  if (d.type !== 'timedtext' || typeof d.text !== 'string') return;
+  const text = d.text;
+  const file = { videoId: String(d.videoId), id: String(d.id), cues: [] as Cue[] };
   if (files.some((f) => f.id === file.id)) return;
   try {
-    file.cues = parseTimedText(e.data.text);
+    file.cues = parseTimedText(text);
   } catch {
     /* not the format expected; handled as an empty file */
   }
