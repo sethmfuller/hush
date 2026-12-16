@@ -72,6 +72,8 @@ async function copyStatic() {
   await cp('public', OUT, { recursive: true });
   await cp('src/offscreen/offscreen.html', `${OUT}/offscreen.html`);
   await cp('src/popup/popup.html', `${OUT}/popup.html`);
+  // Apache 2.0 (Vosk) requires its license text to ship with the build.
+  for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.txt']) await cp(f, `${OUT}/${f}`);
 }
 
 await rm(OUT, { recursive: true, force: true });
