@@ -68,6 +68,7 @@ Most timing bugs come from mixing these:
 
 - Extension pages forbid eval and Blob workers, so `build.mjs` patches `vosk-browser`: it extracts the worker to `dist/vosk-worker.js` and replaces Emscripten's `new Function` code. It throws if the library's source no longer matches, so expect to revisit the patches when upgrading `vosk-browser`.
 - Content scripts are bundled separately as IIFEs; everything else is ESM. A new entry point must be added to the matching list in `build.mjs`.
+- The Vosk model is not in git. `build.mjs` downloads it from the `vosk-model-small-en-us-0.15` pre-release on GitHub into `.cache/` (gitignored), checks its SHA-256 and copies it into `dist/`; esbuild passes its file name to `offscreen.ts` as `__MODEL_FILE__`. `MODEL_URL=<url>` downloads from elsewhere. To change models, upload the new file to a release and update `MODEL` in `build.mjs`. Older commits still hold the old model, so the clone stays large unless history is rewritten.
 - The offscreen document is created with reason `USER_MEDIA` only, because Chrome closes `AUDIO_PLAYBACK` documents after 30 s of silence.
 
 ## Other

@@ -19,11 +19,12 @@ import type { Recognizer } from '../recognizer/types';
 //                      \-> tap worklet -> resample 16 kHz -> Recognizer -> matcher -> mute windows -> GainNode automation
 
 declare const __TEST__: boolean;
+/** The speech model's file name, set by build.mjs. */
+declare const __MODEL_FILE__: string;
 const dbg = { blocks: 0, fed: 0, events: 0, last: '' };
 if (__TEST__) setInterval(() => console.log('[dbg]', JSON.stringify(dbg)), 2000);
 
 const LEVEL_INTERVAL_MS = 50;
-const MODEL_FILE = 'vosk-model-small-en-us-0.15.tar.gz';
 
 let ctx: AudioContext | null = null;
 let stream: MediaStream | null = null;
@@ -163,7 +164,7 @@ async function startRecognizer(): Promise<void> {
   if (recognizer || !ctx) return;
   const gen = ++recognizerGen;
   status('Loading speech model…');
-  const r = new VoskRecognizer(chrome.runtime.getURL(MODEL_FILE));
+  const r = new VoskRecognizer(chrome.runtime.getURL(__MODEL_FILE__));
   recognizer = r;
   recognizerReady = false;
   r.onEvent((e) => onRecognizerEvent(e.kind, e.words));
