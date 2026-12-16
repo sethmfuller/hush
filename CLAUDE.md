@@ -17,6 +17,8 @@ npx vitest run -t "part of a test name"    # one test
 
 There is no linter. Build env vars: `OUT=<dir>` changes the output folder (it is deleted first); `TEST_BUILD=1` sets `__TEST__`, which exposes a start/stop toggle as `__onClick` on the service worker and adds debug logging.
 
+CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `public/manifest.json` (not `package.json`), fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out.
+
 After reloading the extension, also reload any Prime Video or YouTube tab, because its old content scripts are orphaned.
 
 ## Architecture
