@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mediaToCtx, planFromMedia, toCtxSample, type ClockSample } from '../src/muter/mediaclock';
+import { ctxToMedia, mediaPosition, mediaToCtx, planFromMedia, toCtxSample, type ClockSample } from '../src/muter/mediaclock';
 
 const s: ClockSample = { mediaTime: 60, ctxTime: 10, rate: 1, paused: false };
 const win = (from: number, to: number) => ({ word: 'x', from, to });
@@ -8,6 +8,24 @@ describe('mediaToCtx', () => {
   it('maps media time to context time and respects playback rate', () => {
     expect(mediaToCtx(62, s)).toBe(12);
     expect(mediaToCtx(62, { ...s, rate: 2 })).toBe(11);
+  });
+});
+
+describe('ctxToMedia', () => {
+  it('is the inverse of mediaToCtx', () => {
+    expect(ctxToMedia(12, s)).toBe(62);
+    expect(ctxToMedia(mediaToCtx(62, { ...s, rate: 2 }), { ...s, rate: 2 })).toBe(62);
+  });
+});
+
+describe('mediaPosition', () => {
+  it('is null without a clock or while paused', () => {
+    expect(mediaPosition(null, 12)).toBeNull();
+    expect(mediaPosition({ ...s, paused: true }, 12)).toBeNull();
+  });
+  it('advances from the sample at the playback rate', () => {
+    expect(mediaPosition(s, 12)).toBe(62);
+    expect(mediaPosition({ ...s, rate: 1.5 }, 12)).toBe(63);
   });
 });
 

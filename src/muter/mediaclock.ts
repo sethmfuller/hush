@@ -14,6 +14,12 @@ export interface ClockSample {
 /** AudioContext time at which media time `m` passes the capture point. */
 export const mediaToCtx = (m: number, s: ClockSample): number => s.ctxTime + (m - s.mediaTime) / s.rate;
 
+/** Media time at AudioContext time `t`. */
+export const ctxToMedia = (t: number, s: ClockSample): number => s.mediaTime + (t - s.ctxTime) * s.rate;
+
+/** Media time now, or null while there is no clock or it is paused. */
+export const mediaPosition = (s: ClockSample | null, ctxNow: number): number | null => (s && !s.paused ? ctxToMedia(ctxNow, s) : null);
+
 /**
  * Mute windows (ctx time, as seen at the GainNode: add `delaySec`) for subtitle-predicted words
  * that fall within the next `horizonSec`. `offsetSec` is how much later than the subtitle's
