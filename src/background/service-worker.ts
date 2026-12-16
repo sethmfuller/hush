@@ -1,24 +1,6 @@
-import type { Message, ToOffscreen } from '../shared/messages';
-import { SETTINGS_KEY, loadSettings, type Settings } from '../shared/settings';
-
-// Session state lives in storage.session because the service worker can be
-// suspended at any time.
-interface Session {
-  tabId: number;
-  meterWindowId: number;
-}
-
-const KEY = 'session';
-
-async function getSession(): Promise<Session | null> {
-  const r = await chrome.storage.session.get(KEY);
-  return (r[KEY] as Session | undefined) ?? null;
-}
-
-async function setSession(s: Session | null): Promise<void> {
-  if (s) await chrome.storage.session.set({ [KEY]: s });
-  else await chrome.storage.session.remove(KEY);
-}
+import type { Message, StartResult, ToOffscreen } from '../shared/messages';
+import { getSession, setSession } from '../shared/session';
+import { SETTINGS_KEY, loadSettings } from '../shared/settings';
 
 async function hasOffscreen(): Promise<boolean> {
   const ctxs = await chrome.runtime.getContexts({
@@ -39,12 +21,13 @@ async function ensureOffscreen(): Promise<void> {
 }
 
 // A freshly created offscreen document registers its listener a moment after
-// createDocument resolves, so retry until someone receives the message.
+// createDocument resolves, so retry until it acknowledges the message. A send that
+// merely succeeds proves nothing: the open popup receives every message too.
 async function sendToOffscreen(msg: ToOffscreen, attempts = 40): Promise<void> {
   for (let i = 0; ; i++) {
     try {
-      await chrome.runtime.sendMessage(msg);
-      return;
+      if ((await chrome.runtime.sendMessage(msg)) === true) return;
+      throw new Error('The audio page did not respond.');
     } catch (err) {
       if (i >= attempts - 1) throw err;
       await new Promise((r) => setTimeout(r, 100));
@@ -68,41 +51,46 @@ function getStreamId(targetTabId: number): Promise<string> {
   });
 }
 
-async function start(tab: chrome.tabs.Tab): Promise<void> {
-  if (tab.id === undefined) return;
+/** A page opened before the extension was last reloaded has no working content script. */
+async function noteMissingScript(tabId: number): Promise<void> {
+  const url = (await chrome.tabs.get(tabId)).url;
+  if (!url) return;
+  const { protocol, hostname } = new URL(url);
+  const matches = chrome.runtime.getManifest().content_scripts?.flatMap((c) => c.matches ?? []) ?? [];
+  const supported = matches.some((m) => {
+    const host = m.replace(/^https:\/\/|\/.*$/g, '');
+    return host.startsWith('*.') ? hostname === host.slice(2) || hostname.endsWith(host.slice(1)) : hostname === host;
+  });
+  if (protocol !== 'https:' || !supported) return;
+  await sendToOffscreen({ target: 'offscreen', type: 'subs-note', text: 'Refresh this page so Hush can read its subtitles.' }, 1).catch(() => {});
+}
+
+async function start(tabId: number, tabTitle: string): Promise<StartResult> {
   try {
-    // Must be called in response to the user gesture (toolbar click) so that
-    // activeTab-style permission applies to this tab.
-    const streamId = await getStreamId(tab.id);
+    if (await getSession()) await stop();
+    // Allowed because opening the popup counts as invoking the extension on this tab.
+    const streamId = await getStreamId(tabId);
     await ensureOffscreen();
-
-    const win = await chrome.windows.create({
-      url: 'meter.html',
-      type: 'popup',
-      width: 380,
-      height: 720,
-    });
-    await setSession({ tabId: tab.id, meterWindowId: win.id! });
-
+    await setSession({ tabId, tabTitle });
     await sendToOffscreen({
       target: 'offscreen',
       type: 'start',
       streamId,
-      tabTitle: tab.title ?? `tab ${tab.id}`,
+      tabTitle,
       settings: await loadSettings(),
     });
     await setBadge('REC');
     // Ask the page for subtitles it already found. Fails on sites without an adapter.
-    chrome.tabs.sendMessage(tab.id, { target: 'content', type: 'resend' } satisfies Message).catch(() => {});
+    chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => void noteMissingScript(tabId));
+    return { error: null };
   } catch (err) {
     console.error('start failed', err);
-    await setBadge('ERR');
     await stop();
+    return { error: err instanceof Error ? err.message : String(err) };
   }
 }
 
 async function stop(): Promise<void> {
-  const s = await getSession();
   await setSession(null);
   if (await hasOffscreen()) {
     try {
@@ -112,37 +100,24 @@ async function stop(): Promise<void> {
     }
     await chrome.offscreen.closeDocument();
   }
-  if (s) {
-    try {
-      await chrome.windows.remove(s.meterWindowId);
-    } catch {
-      /* already closed */
-    }
-  }
-  const badge = await chrome.action.getBadgeText({});
-  if (badge === 'REC') await setBadge('');
+  await setBadge('');
 }
 
-async function onClick(tab: chrome.tabs.Tab): Promise<void> {
-  if (await getSession()) await stop();
-  else await start(tab);
-}
-chrome.action.onClicked.addListener(onClick);
-
-// Test builds only (TEST_BUILD=1): lets the e2e harness invoke the real click handler.
+// Test builds only (TEST_BUILD=1): lets an e2e harness start or stop capture without the popup.
 declare const __TEST__: boolean;
-if (__TEST__) (globalThis as unknown as { __onClick: typeof onClick }).__onClick = onClick;
+if (__TEST__) {
+  const onClick = async (tab: chrome.tabs.Tab): Promise<void> => {
+    if (await getSession()) await stop();
+    else if (tab.id !== undefined) await start(tab.id, tab.title ?? '');
+  };
+  (globalThis as unknown as { __onClick: typeof onClick }).__onClick = onClick;
+}
 
 // The offscreen document cannot use chrome.storage, so relay setting changes.
 chrome.storage.onChanged.addListener(async (changes, area) => {
   if (area !== 'local' || !changes[SETTINGS_KEY] || !(await getSession())) return;
   const settings = await loadSettings();
   void sendToOffscreen({ target: 'offscreen', type: 'settings', settings }, 1).catch(() => {});
-});
-
-chrome.windows.onRemoved.addListener(async (windowId) => {
-  const s = await getSession();
-  if (s && s.meterWindowId === windowId) await stop();
 });
 
 chrome.tabs.onRemoved.addListener(async (tabId) => {
@@ -155,8 +130,12 @@ async function relayFromPage(msg: ToOffscreen, tabId: number | undefined): Promi
   if (s && s.tabId === tabId) await sendToOffscreen(msg, 1).catch(() => {});
 }
 
-chrome.runtime.onMessage.addListener((msg: Message, sender) => {
+chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
   if (msg.target !== 'background') return;
+  if (msg.type === 'start') {
+    void start(msg.tabId, msg.tabTitle).then(sendResponse);
+    return true; // answered asynchronously
+  }
   if (msg.type === 'stop') void stop();
   else void relayFromPage({ ...msg, target: 'offscreen' }, sender.tab?.id);
   // No async response; return undefined so the channel closes.

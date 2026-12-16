@@ -3,11 +3,11 @@
 import type { Message } from '../shared/messages';
 import { compileBlocklist } from '../muter/match';
 import { loadSettings, SETTINGS_KEY } from '../shared/settings';
-import { cleanCaption, isCurrentCue } from './captions';
+import { addedText, cleanCaption, isCurrentCue } from './captions';
 import { parseTtml, type Cue } from './ttml';
 
 const sets: { id: string; cues: Cue[] }[] = [];
-let note = '';
+let note = 'No subtitle file seen yet. Turn on captions in the player to mute from those.';
 
 function send(msg: Message): void {
   // Throws once the extension has been reloaded and this copy is orphaned.
@@ -25,6 +25,12 @@ window.addEventListener('message', (e: MessageEvent) => {
     send({ target: 'background', type: 'subs-note', text: note });
   } else if (e.data.type === 'subtitle' && typeof e.data.text === 'string') {
     const set = { id: String(e.data.id), cues: parseTtml(e.data.text) };
+    if (e.data.parsed) {
+      // Text the player was parsing. Pieces of a stream may use their own clock, so only take whole files.
+      const last = set.cues[set.cues.length - 1];
+      if (!last || last.end - set.cues[0]!.begin < 300) return;
+      if (sets.some((s) => s.cues.length === set.cues.length && s.cues[0]!.text === set.cues[0]!.text)) return;
+    }
     if (!set.cues.length) {
       note = 'Subtitle file loaded but no lines could be read';
       send({ target: 'background', type: 'subs-note', text: note });
@@ -40,8 +46,9 @@ window.addEventListener('message', (e: MessageEvent) => {
 // Capture may start after the subtitles were found, so the service worker can ask again.
 chrome.runtime.onMessage.addListener((m: Message) => {
   if (m.target !== 'content' || m.type !== 'resend') return;
-  if (note) send({ target: 'background', type: 'subs-note', text: note });
+  send({ target: 'background', type: 'subs-note', text: note });
   for (const s of sets) send({ target: 'background', type: 'subs', ...s });
+  wasIdle = false; // report the clock even if the video is paused
   tick();
 });
 
@@ -100,7 +107,26 @@ function cleanTree(root: Node): void {
   while (walker.nextNode()) cleanNode(walker.currentNode as Text);
 }
 
+// The player's caption text element. Its words are sent on before they are cleaned.
+const captionText = document.getElementsByClassName('atvwebplayersdk-captions-text');
+let shown = '';
+
+function readCaption(): void {
+  const parts: string[] = [];
+  for (const el of captionText) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) parts.push((walker.currentNode as Text).data);
+  }
+  const text = parts.join(' ');
+  if (text === shown) return;
+  const fresh = addedText(shown, text);
+  shown = isBlocked ? cleanCaption(text, isBlocked) : text; // what the element will hold once cleaned
+  const v = mainVideo();
+  if (v && /\p{L}/u.test(fresh)) send({ target: 'background', type: 'caption', text: fresh, mediaTime: v.currentTime });
+}
+
 new MutationObserver((records) => {
+  readCaption();
   if (!isBlocked) return;
   for (const r of records) {
     if (r.type === 'characterData') cleanNode(r.target as Text);
@@ -111,10 +137,11 @@ new MutationObserver((records) => {
 // A caption can be drawn before the video reports its position.
 for (const ev of ['loadeddata', 'seeked', 'playing']) document.addEventListener(ev, () => cleanTree(document), true);
 
+// Captions are always cleaned, even when muting is off or the tab is not captured.
 async function applyCaptionSettings(): Promise<void> {
   const s = await loadSettings();
-  isBlocked = s.enabled && s.cleanCaptions ? compileBlocklist(s.words) : null;
-  if (isBlocked) cleanTree(document);
+  isBlocked = compileBlocklist(s.words);
+  cleanTree(document);
 }
 void applyCaptionSettings();
 chrome.storage.onChanged.addListener((changes, area) => {

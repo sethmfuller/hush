@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { matchOffset, OffsetEstimator, SubtitleSync } from '../src/muter/calibrate';
+import { fitsCues, matchOffset, OffsetEstimator, SubtitleSync } from '../src/muter/calibrate';
 
 const say = (text: string, start: number) => text.split(' ').map((t, i) => ({ text: t, start: start + i * 0.3 }));
 const cues = [
@@ -26,6 +26,23 @@ describe('matchOffset', () => {
   it('rejects weak overlap and short phrases', () => {
     expect(matchOffset(cues, say('where is the blue cat', 10))).toBeNull();
     expect(matchOffset(cues, say('where were', 10))).toBeNull();
+  });
+});
+
+describe('fitsCues', () => {
+  it('accepts badly recognized speech with a few longer words in the right place', () => {
+    const heard = say('when were blue last night', 10.2);
+    expect(matchOffset(cues, heard)).toBeNull();
+    expect(fitsCues(cues, heard, 0)).toBe(true);
+  });
+  it('rejects the same words at another time, unless the offset explains it', () => {
+    const heard = say('when were blue last night', 25.2);
+    expect(fitsCues(cues, heard, 0)).toBe(false);
+    expect(fitsCues(cues, heard, 15)).toBe(true);
+  });
+  it('rejects one shared word and short common words', () => {
+    expect(fitsCues(cues, say('the night is so big', 10), 0)).toBe(false);
+    expect(fitsCues(cues, say('i was at the car', 13), 0)).toBe(false);
   });
 });
 
@@ -80,6 +97,34 @@ describe('SubtitleSync', () => {
     expect(s.cues).toBe(other);
     hearAll(s);
     expect(s.cues).toBe(cues);
+  });
+  it('keeps the right file through a long badly recognized stretch', () => {
+    const s = new SubtitleSync();
+    s.add('a', cues);
+    for (let i = 0; i < 20; i++) s.hear(say('when were blue last night', 10.2));
+    expect(s.state).toBe('assumed');
+  });
+  it('uses on-screen captions when there is no file, and prefers a file that fits', () => {
+    const s = new SubtitleSync();
+    s.addCaption(cues[0]!);
+    expect(s.state).toBe('assumed');
+    expect(s.fromScreen).toBe(true);
+    s.add('a', cues);
+    expect(s.fromScreen).toBe(false);
+  });
+  it('turns to on-screen captions when the file does not fit', () => {
+    const s = new SubtitleSync();
+    s.add('wrong', other);
+    cues.forEach((c) => s.addCaption(c));
+    for (let i = 0; i < 2; i++) hearAll(s);
+    expect(s.fromScreen).toBe(true);
+    expect(s.state).toBe('locked');
+  });
+  it('fails once captions stop appearing', () => {
+    const s = new SubtitleSync();
+    s.addCaption(cues[0]!);
+    for (let i = 0; i < 8; i++) s.hear(say('nobody told them about trains', 100 + i * 5));
+    expect(s.state).toBe('failed');
   });
   it('reports failure when speech never matches', () => {
     const s = new SubtitleSync();

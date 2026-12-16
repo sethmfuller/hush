@@ -38,6 +38,27 @@ export function matchOffset(cues: Cue[], heard: HeardWord[], searchSec = 45): nu
   return best ? best.offset : null;
 }
 
+/** Short words turn up in any dialogue, so they say nothing about whether a file fits. */
+const TELLING_LETTERS = 4;
+
+/**
+ * Whether the speech fits the subtitles showing at that moment. Much looser than matchOffset:
+ * in a noisy scene the recognizer gets too few words right to match a whole line, but a couple
+ * of longer words in the right place still show that the file is the right one.
+ */
+export function fitsCues(cues: Cue[], heard: HeardWord[], offset: number, slackSec = 1.5): boolean {
+  const telling = heard.map((w) => ({ text: normalizeToken(w.text), at: w.start - offset })).filter((w) => w.text.length >= TELLING_LETTERS);
+  if (!telling.length) return false;
+  const lo = Math.min(...telling.map((w) => w.at)) - slackSec;
+  const hi = Math.max(...telling.map((w) => w.at)) + slackSec;
+  const near = cues.filter((c) => c.end >= lo && c.begin <= hi).map((c) => ({ begin: c.begin, end: c.end, words: new Set(c.text.split(/\s+/).map(normalizeToken)) }));
+  const hits = new Set<string>();
+  for (const w of telling) {
+    if (near.some((c) => w.at >= c.begin - slackSec && w.at <= c.end + slackSec && c.words.has(w.text))) hits.add(w.text);
+  }
+  return hits.size >= 2 && hits.size / new Set(telling.map((w) => w.text)).size >= 0.2;
+}
+
 export interface OffsetEstimate {
   offset: number;
   matches: number;
@@ -89,6 +110,8 @@ export type SyncState = 'none' | 'assumed' | 'locked' | 'failed';
 export class SubtitleSync {
   private sets: SubSet[] = [];
   private active: SubSet | null = null;
+  /** Lines read off the screen as they appear. Used when no file fits. */
+  private screen: SubSet | null = null;
 
   constructor(private maxSets = 6, private maxMisses = 8) {}
 
@@ -101,16 +124,38 @@ export class SubtitleSync {
     if (!this.active || !this.active.est.estimate.locked || this.active.misses >= this.maxMisses) this.active = set;
   }
 
+  /** Add a line that has just appeared on screen. */
+  addCaption(cue: Cue): void {
+    this.screen ??= { id: 'screen', cues: [], est: new OffsetEstimator(), misses: 0 };
+    const c = this.screen.cues;
+    if (c.some((x) => x.text === cue.text && Math.abs(x.begin - cue.begin) < 3)) return;
+    c.push(cue);
+    if (c.length > 500) c.shift();
+  }
+
+  private ok(s: SubSet | null): s is SubSet {
+    return s !== null && s.misses < this.maxMisses;
+  }
+
+  /** A file knows words ahead of time, so it is preferred as long as it fits the speech. */
+  private get current(): SubSet | null {
+    if (this.ok(this.active)) return this.active;
+    if (this.ok(this.screen)) return this.screen;
+    return this.active ?? this.screen;
+  }
+
+  get fromScreen(): boolean {
+    return this.screen !== null && this.current === this.screen;
+  }
+
   /** Feed one recognized utterance. Utterances under 4 words say nothing either way. */
   hear(words: HeardWord[]): void {
     if (words.length < 4) return;
-    for (const s of this.sets) {
+    for (const s of this.screen ? [...this.sets, this.screen] : this.sets) {
       const o = matchOffset(s.cues, words);
-      if (o === null) s.misses++;
-      else {
-        s.misses = 0;
-        s.est.add(o);
-      }
+      if (o !== null) s.est.add(o);
+      if (o !== null || fitsCues(s.cues, words, s.est.estimate.offset)) s.misses = 0;
+      else s.misses++;
     }
     if (this.active && this.active.misses >= 3) {
       const better = this.sets.find((s) => s !== this.active && s.misses === 0 && s.est.estimate.locked);
@@ -121,19 +166,21 @@ export class SubtitleSync {
   clear(): void {
     this.sets = [];
     this.active = null;
+    this.screen = null;
   }
 
   get cues(): Cue[] {
-    return this.active?.cues ?? [];
+    return this.current?.cues ?? [];
   }
 
   get estimate(): OffsetEstimate {
-    return this.active?.est.estimate ?? { offset: 0, matches: 0, locked: false };
+    return this.current?.est.estimate ?? { offset: 0, matches: 0, locked: false };
   }
 
   get state(): SyncState {
-    if (!this.active) return 'none';
-    if (this.active.misses >= this.maxMisses) return 'failed';
-    return this.active.est.estimate.locked ? 'locked' : 'assumed';
+    const s = this.current;
+    if (!s) return 'none';
+    if (!this.ok(s)) return 'failed';
+    return s.est.estimate.locked ? 'locked' : 'assumed';
   }
 }

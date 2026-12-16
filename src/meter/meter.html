@@ -1,6 +1,6 @@
 <!doctype html>
 <meta charset="utf-8" />
-<title>Tab audio meter</title>
+<title>Hush</title>
 <style>
   body { font: 13px system-ui, sans-serif; margin: 14px; background: #14161a; color: #e6e6e6; }
   h1 { font-size: 14px; margin: 0 0 2px; }
@@ -24,6 +24,11 @@
   #muteLamp { display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: #333; margin-right: 6px; }
   #muteLamp.on { background: #e54; }
   #log { margin: 6px 0 0; padding: 0; list-style: none; font-size: 12px; color: #9aa; max-height: 90px; overflow: auto; }
+  #mode { display: flex; align-items: center; gap: 7px; margin-top: 11px; font-weight: 600; color: #2fb5ad; }
+  #mode::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
+  #mode[data-mode=delay] { color: #f0c264; }
+  #mode[data-mode=off] { color: #9aa; }
+  [hidden] { display: none !important; }
   small { color: #789; }
 </style>
 <h1>Tab audio meter</h1>
@@ -40,13 +45,12 @@
 <div id="verdict">no data yet</div>
 
 <div><span id="muteLamp"></span><span id="status">starting…</span></div>
-<div id="subs" style="margin-top:6px;color:#9aa"></div>
+<div id="mode" hidden></div>
+<div id="subs" style="margin-top:2px;color:#9aa" hidden></div>
 
 <fieldset>
   <legend>Muting</legend>
   <label><input type="checkbox" id="enabled" /> Mute blocked words</label>
-  <label><input type="checkbox" id="useSubs" /> Use subtitle timing on Prime Video (no delay)</label>
-  <label><input type="checkbox" id="cleanCaps" /> Replace blocked words with ___ in Prime Video captions</label>
   <label>Delay <input type="range" id="delay" min="0.5" max="3" step="0.1" /> <b id="delayVal"></b></label>
   <label>Padding <input type="range" id="pad" min="0" max="0.4" step="0.01" /> <b id="padVal"></b></label>
   <label>Subtitle margin <input type="range" id="margin" min="0.1" max="1" step="0.05" /> <b id="marginVal"></b></label>
@@ -66,5 +70,5 @@
   <dt>Track</dt><dd id="track">–</dd>
 </dl>
 
-<button id="stop">Stop capture</button>
+<button id="stop" hidden>Stop capture</button>
 <script type="module" src="meter.js"></script>

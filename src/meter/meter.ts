@@ -1,21 +1,20 @@
-import type { Message } from '../shared/messages';
+import type { CaptureInfo, Message, MutedWord } from '../shared/messages';
 import { DEFAULT_WORDS } from '../shared/blocked-words';
+import { FLOOR_DB, pct, toDb } from '../shared/level';
+import { showMode } from '../shared/mode';
+import { watchSession } from '../shared/session';
 import { loadSettings, saveSettings } from '../shared/settings';
+import { bindSettingsControls } from '../shared/settings-controls';
 import { parseWordList } from '../muter/match';
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
-const FLOOR_DB = -60;
-const toDb = (v: number): number => (v <= 0 ? -Infinity : 20 * Math.log10(v));
-const pct = (db: number): number =>
-  Math.max(0, Math.min(100, ((db - FLOOR_DB) / -FLOOR_DB) * 100));
 const fmtDb = (db: number): string => (db === -Infinity ? '-∞ dB' : `${db.toFixed(1)} dB`);
 
 let holdDb = FLOOR_DB;
 let holdUntil = 0;
 let everNonZero = false;
-let sinceStartMs = 0;
-let lastLevelAt = 0;
+let running = false;
 
 function setVerdict(cls: string, text: string): void {
   const el = $('verdict');
@@ -28,8 +27,6 @@ function onLevel(rms: number, peak: number, outPeak: number, zeroRunMs: number, 
   $('outDb').textContent = fmtDb(toDb(outPeak));
   $('muteLamp').classList.toggle('on', muting);
   const now = performance.now();
-  sinceStartMs += lastLevelAt ? now - lastLevelAt : 0;
-  lastLevelAt = now;
 
   const rmsDb = toDb(rms);
   const peakDb = toDb(peak);
@@ -61,19 +58,37 @@ function onLevel(rms: number, peak: number, outPeak: number, zeroRunMs: number, 
   }
 }
 
+function showInfo(i: CaptureInfo): void {
+  $('tab').textContent = i.tabTitle;
+  $('sr').textContent = `${i.sampleRate} Hz`;
+  $('bl').textContent = `${(i.baseLatency * 1000).toFixed(1)} ms`;
+  $('ol').textContent = `${(i.outputLatency * 1000).toFixed(1)} ms`;
+  $('ch').textContent = String(i.channelCount ?? '?');
+  $('track').textContent = i.trackLabel || '(no label)';
+}
+
+function logItem(m: MutedWord): HTMLLIElement {
+  const li = document.createElement('li');
+  li.textContent = `${new Date(m.at).toLocaleTimeString()}  muted "${m.word}" ${m.windowMs} ms${m.source === 'subtitles' ? ' (subtitles)' : m.timed ? '' : ' (estimated)'}${m.late ? '  LATE: delay too small' : ''}`;
+  return li;
+}
+
 chrome.runtime.onMessage.addListener((msg: Message) => {
-  if (msg.target !== 'meter') return;
+  if (msg.target !== 'meter' || !running) return;
   switch (msg.type) {
-    case 'info': {
-      const i = msg.info;
-      $('tab').textContent = i.tabTitle;
-      $('sr').textContent = `${i.sampleRate} Hz`;
-      $('bl').textContent = `${(i.baseLatency * 1000).toFixed(1)} ms`;
-      $('ol').textContent = `${(i.outputLatency * 1000).toFixed(1)} ms`;
-      $('ch').textContent = String(i.channelCount ?? '?');
-      $('track').textContent = i.trackLabel || '(no label)';
+    case 'snapshot': {
+      const { info, status, subs, problem, heard, mutes } = msg.snapshot;
+      everNonZero ||= heard;
+      if (info) showInfo(info);
+      $('status').textContent = status;
+      showMode(subs);
+      $('log').replaceChildren(...mutes.map(logItem));
+      if (problem) setVerdict('bad', problem);
       break;
     }
+    case 'info':
+      showInfo(msg.info);
+      break;
     case 'level':
       onLevel(msg.rms, msg.peak, msg.outPeak, msg.zeroRunMs, msg.ctxState, msg.muting);
       break;
@@ -81,20 +96,14 @@ chrome.runtime.onMessage.addListener((msg: Message) => {
       $('status').textContent = msg.text;
       break;
     case 'subs-status':
-      $('subs').textContent = msg.text;
+      showMode(msg);
       break;
-    case 'muted': {
-      const li = document.createElement('li');
-      li.textContent = `${new Date().toLocaleTimeString()}  muted "${msg.word}" ${msg.windowMs} ms${msg.source === 'subtitles' ? ' (subtitles)' : msg.timed ? '' : ' (estimated)'}${msg.late ? '  LATE: delay too small' : ''}`;
-      $('log').prepend(li);
+    case 'muted':
+      $('log').prepend(logItem(msg));
       while ($('log').children.length > 30) $('log').lastChild!.remove();
       break;
-    }
     case 'error':
       setVerdict('bad', msg.message);
-      break;
-    case 'ended':
-      setVerdict('bad', 'The captured track ended (tab navigated away from audio, or capture was revoked).');
       break;
   }
 });
@@ -103,43 +112,34 @@ $('stop').addEventListener('click', () => {
   void chrome.runtime.sendMessage({ target: 'background', type: 'stop' } satisfies Message);
 });
 
-// Ask the offscreen document to replay its info in case we opened after it sent.
-void chrome.runtime
-  .sendMessage({ target: 'offscreen', type: 'hello' } satisfies Message)
-  .catch(() => {});
+// Capture can start and stop while this window stays open.
+void watchSession((s) => {
+  running = s !== null;
+  $('stop').hidden = !running;
+  $('log').replaceChildren();
+  showMode(null);
+  holdDb = FLOOR_DB;
+  everNonZero = false;
+  if (s) {
+    $('tab').textContent = s.tabTitle;
+    $('status').textContent = 'Starting…';
+    setVerdict('', 'no data yet');
+    void chrome.runtime.sendMessage({ target: 'offscreen', type: 'hello' } satisfies Message).catch(() => {});
+    return;
+  }
+  $('tab').textContent = 'No tab is being captured';
+  $('status').textContent = 'Stopped';
+  $('muteLamp').classList.remove('on');
+  for (const id of ['rms', 'peak', 'out']) $(id).style.width = '0';
+  for (const id of ['rmsDb', 'peakDb', 'outDb', 'state', 'sr', 'bl', 'ol', 'ch', 'track']) $(id).textContent = '–';
+  $('hold').style.left = '0';
+  setVerdict('', 'Not running. Open Hush from the toolbar on the tab you want to mute.');
+});
 
 // ---- settings controls ----
-const enabled = $<HTMLInputElement>('enabled');
-const delay = $<HTMLInputElement>('delay');
-const pad = $<HTMLInputElement>('pad');
 const words = $<HTMLTextAreaElement>('words');
-const useSubs = $<HTMLInputElement>('useSubs');
-const cleanCaps = $<HTMLInputElement>('cleanCaps');
-const margin = $<HTMLInputElement>('margin');
-const showVals = (): void => {
-  $('delayVal').textContent = `${Number(delay.value).toFixed(1)} s`;
-  $('marginVal').textContent = `${Math.round(Number(margin.value) * 1000)} ms`;
-  $('padVal').textContent = `${Math.round(Number(pad.value) * 1000)} ms`;
-};
-void loadSettings().then((s) => {
-  enabled.checked = s.enabled;
-  useSubs.checked = s.useSubtitles;
-  cleanCaps.checked = s.cleanCaptions;
-  margin.value = String(s.subMarginSec);
-  delay.value = String(s.delaySec);
-  pad.value = String(s.padSec);
-  words.value = s.words.join('\n');
-  showVals();
-});
-enabled.addEventListener('change', () => void saveSettings({ enabled: enabled.checked }));
-useSubs.addEventListener('change', () => void saveSettings({ useSubtitles: useSubs.checked }));
-cleanCaps.addEventListener('change', () => void saveSettings({ cleanCaptions: cleanCaps.checked }));
-margin.addEventListener('input', showVals);
-margin.addEventListener('change', () => void saveSettings({ subMarginSec: Number(margin.value) }));
-delay.addEventListener('input', showVals);
-delay.addEventListener('change', () => void saveSettings({ delaySec: Number(delay.value) }));
-pad.addEventListener('input', showVals);
-pad.addEventListener('change', () => void saveSettings({ padSec: Number(pad.value) }));
+void bindSettingsControls();
+void loadSettings().then((s) => (words.value = s.words.join('\n')));
 $('saveWords').addEventListener('click', () => void saveSettings({ words: parseWordList(words.value) }));
 $('resetWords').addEventListener('click', () => {
   words.value = DEFAULT_WORDS.join('\n');

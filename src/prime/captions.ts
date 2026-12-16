@@ -19,3 +19,16 @@ export function isCurrentCue(text: string, cues: Cue[], mediaTime: number, slack
   if (!t) return false;
   return cues.some((c) => c.begin <= mediaTime + slackSec && c.end >= mediaTime - slackSec && ` ${flat(c.text)} `.includes(` ${t} `));
 }
+
+/** What `next` adds to the caption already shown, since some captions build up line by line. */
+export function addedText(prev: string, next: string): string {
+  return (prev && next.startsWith(prev) ? next.slice(prev.length) : next).trim();
+}
+
+/** Seconds of speech per character, on the slow side of normal so that late words are covered. */
+const SEC_PER_CHAR = 0.08;
+
+/** A cue for a caption that has just appeared. Its end is not known yet, so it is estimated from the length. */
+export function cueFromCaption(text: string, begin: number): Cue {
+  return { begin, end: begin + Math.max(1, text.length * SEC_PER_CHAR), text };
+}
