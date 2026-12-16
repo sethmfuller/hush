@@ -17,7 +17,9 @@ npx vitest run -t "part of a test name"    # one test
 
 There is no linter. Build env vars: `OUT=<dir>` changes the output folder (it is deleted first); `TEST_BUILD=1` sets `__TEST__`, which exposes a start/stop toggle as `__onClick` on the service worker and adds debug logging.
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `public/manifest.json` (not `package.json`), fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `package.json`, fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out. Dependabot (`.github/dependabot.yml`) opens weekly update PRs for actions and npm packages, except `vosk-browser`.
+
+The version lives only in `package.json`: `public/manifest.json` must not set one, and `build.mjs` adds it to `dist/manifest.json`. Bump it with `npm version <x.y.z> --no-git-tag-version` so `package-lock.json` follows.
 
 After reloading the extension, also reload any Prime Video or YouTube tab, because its old content scripts are orphaned.
 
@@ -42,7 +44,7 @@ Audio graph: the stream goes through DelayNode then GainNode to the output. It i
 - **Live**: audio is delayed (`delaySec`). Recognizer words go through `WordMatcher` then `planMuteWindow`. Vosk partial results have no timestamps, so their windows are estimated from measured latency; final results are timed.
 - **Subtitles**: no delay. `subtitles.ts` estimates word positions within cues (YouTube's auto-generated captions give real ones, in `Cue.starts`) and always mutes words the captions censor (`MASKED`), and `mediaclock.ts` maps them to audio time. The recognizer keeps running, but only so `SubtitleSync` (`calibrate.ts`) can compare speech with cue text, correct the offset, choose between several loaded files, and fall back to on-screen captions (`caption` messages from `content.ts`), then to live mode, when they do not match.
 
-Both modes produce `MuteWindow`s, which `automation.ts` turns into gain events. Automation is cancelled and rebuilt from the full window list on each change. Lengthening the delay replays audio already heard, so `refreshDelay` mutes the repeat.
+Both modes produce `MuteWindow`s, which `automation.ts` turns into gain events. Automation is cancelled and rebuilt from the full window list on each change. Lengthening the delay replays audio already heard, so `refreshDelay` mutes the repeat (`planDelayChange` in `src/muter/session.ts`, which also holds mode selection, the popup's subtitle status text and the `Snapshot` reducer).
 
 ### Time bases
 

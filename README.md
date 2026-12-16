@@ -10,7 +10,17 @@ Hush is at an early stage and supports English only. Subtitle support relies on 
 
 ## Install
 
-Hush isn't packaged for download, so you build it from source. You need Chrome 116 or later, Node.js and npm.
+You need Chrome 116 or later. Hush isn't in the Chrome Web Store yet, so you load it as an unpacked extension.
+
+1. Download the latest `hush-<version>.zip` from [Releases](https://github.com/sethmfuller/hush/releases/latest) and unzip it.
+2. Open `chrome://extensions` and turn on **Developer mode**.
+3. Click **Load unpacked** and select the unzipped folder.
+
+Chrome doesn't update unpacked extensions. To update, download the new release, replace the folder's contents and click the reload icon on Hush's card in `chrome://extensions`. Your word list is kept.
+
+### Build from source
+
+You also need Node.js 22 or later and npm.
 
 ```bash
 git clone https://github.com/sethmfuller/hush.git
@@ -19,8 +29,7 @@ npm install
 npm run build
 ```
 
-1. Open `chrome://extensions` and turn on **Developer mode**.
-2. Click **Load unpacked** and select the `dist/` folder.
+Then load the `dist/` folder as in steps 2 and 3 above.
 
 ## Use
 
