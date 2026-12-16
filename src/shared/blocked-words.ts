@@ -43,4 +43,7 @@ export const DEFAULT_WORDS: string[] = [
   'goddam*',
   'sex*',
   'bloody',
+  'heck',
+  'dang',
+  'nipple*',
 ];
