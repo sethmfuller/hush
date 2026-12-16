@@ -1,4 +1,4 @@
-import type { Message, MutedWord, Snapshot, ToMeter } from '../shared/messages';
+import type { Message, Snapshot, ToPopup } from '../shared/messages';
 import { DEFAULTS, type Settings } from '../shared/settings';
 import { compileBlocklist, WordMatcher } from '../muter/match';
 import { DEFAULT_PLAN, planMuteWindow, type MuteWindow } from '../muter/plan';
@@ -14,14 +14,14 @@ import type { Recognizer } from '../recognizer/types';
 
 // Graph:
 //   tab stream -> source -> DelayNode -> GainNode -> destination   (what you hear)
-//                      \-> AnalyserNode                            (health meter)
+//                      \-> AnalyserNode                            (silence check)
 //                      \-> tap worklet -> resample 16 kHz -> Recognizer -> matcher -> mute windows -> GainNode automation
 
 declare const __TEST__: boolean;
 const dbg = { blocks: 0, fed: 0, events: 0, last: '' };
 if (__TEST__) setInterval(() => console.log('[dbg]', JSON.stringify(dbg)), 2000);
 
-const METER_INTERVAL_MS = 50;
+const LEVEL_INTERVAL_MS = 50;
 const MODEL_FILE = 'vosk-model-small-en-us-0.15.tar.gz';
 
 let ctx: AudioContext | null = null;
@@ -32,15 +32,14 @@ let tap: AudioWorkletNode | null = null;
 let timer: number | undefined;
 let zeroRunMs = 0;
 
-// Kept here because the popup and the full window come and go during a session.
-const MAX_MUTES = 30;
-const emptySnapshot = (): Snapshot => ({ info: null, status: 'Starting…', subs: null, problem: null, heard: false, mutes: [], muteCount: 0 });
+// Kept here because the popup comes and goes during a session.
+const emptySnapshot = (): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0 });
 let snapshot = emptySnapshot();
 
 let settings: Settings = DEFAULTS;
 let matcher = new WordMatcher(compileBlocklist(DEFAULTS.words));
-/** `mute` is what to report when the window starts to play; cleared once reported. */
-let windows: (MuteWindow & { mute?: Omit<MutedWord, 'at'> })[] = [];
+/** `reported` is set once the popup has been told that the window started to play. */
+let windows: (MuteWindow & { reported?: boolean })[] = [];
 let recognizer: Recognizer | null = null;
 let recognizerReady = false;
 let recognizerGen = 0;
@@ -57,12 +56,12 @@ let subsNote = '';
 let lastSubsStatus = '';
 let currentDelay = 0;
 
-const subtitlesActive = (): boolean => settings.enabled && clock !== null && (sync.state === 'assumed' || sync.state === 'locked');
+const subtitlesActive = (): boolean => clock !== null && (sync.state === 'assumed' || sync.state === 'locked');
 const mediaNow = (): number | null => (ctx && clock && !clock.paused ? clock.mediaTime + (ctx.currentTime - clock.ctxTime) * clock.rate : null);
 
 function refreshDelay(): void {
   if (!ctx || !delay) return;
-  const want = !settings.enabled || subtitlesActive() ? 0 : settings.delaySec;
+  const want = subtitlesActive() ? 0 : settings.delaySec;
   if (want === currentDelay) return;
   currentDelay = want;
   windows = []; // planned for the old delay
@@ -84,11 +83,11 @@ function reportSubs(): void {
           : sync.state === 'locked'
             ? `${name}: ${n}. Sync confirmed, offset ${off} (${e.matches} matches).`
             : `${name}: ${n}. Checking sync (${e.matches} of 3 lines matched).`;
-  const mode = !settings.enabled ? 'off' : subtitlesActive() ? 'subtitles' : 'delay';
+  const mode = subtitlesActive() ? 'subtitles' : 'delay';
   const key = `${mode} ${currentDelay} ${text}`;
   if (key === lastSubsStatus) return;
   lastSubsStatus = key;
-  emit({ target: 'meter', type: 'subs-status', mode, delaySec: currentDelay, text });
+  emit({ target: 'popup', type: 'subs-status', mode, delaySec: currentDelay, text });
 }
 
 /** Re-plan from the current cues, word list, clock and offset. Cheap enough to run on every clock sample. */
@@ -108,18 +107,16 @@ function onClock(m: { mediaTime: number; epochMs: number; rate: number; paused: 
   planSubtitles(false);
 }
 
-/** Tell the UI about each muted word when its mute starts to play, not when it is planned. */
+/** Tell the popup about each muted word when its mute starts to play, not when it is planned. */
 function reportStartedMutes(now: number): void {
   for (const w of windows) {
-    if (!w.mute || w.from > now) continue;
-    emit({ target: 'meter', type: 'muted', ...w.mute, at: Date.now() });
-    w.mute = undefined;
+    if (w.reported || w.from > now) continue;
+    emit({ target: 'popup', type: 'muted' });
+    w.reported = true;
   }
   const pos = subtitlesActive() ? mediaNow() : null;
   if (pos === null) return;
-  for (const w of startedMutes.update(mediaWindows, pos - sync.estimate.offset)) {
-    emit({ target: 'meter', type: 'muted', word: w.word, late: false, timed: false, source: 'subtitles', windowMs: Math.round((w.to - w.from) * 1000), at: Date.now() });
-  }
+  for (const _ of startedMutes.update(mediaWindows, pos - sync.estimate.offset)) emit({ target: 'popup', type: 'muted' });
 }
 
 /** Compare recognized speech with the subtitle text to confirm or correct their timing. */
@@ -131,37 +128,28 @@ function checkSync(words: { text: string; start?: number }[]): void {
   planSubtitles(sync.cues !== cuesBefore);
 }
 
-function remember(msg: ToMeter): void {
+function remember(msg: ToPopup): void {
   switch (msg.type) {
-    case 'info':
-      snapshot.info = msg.info;
-      break;
     case 'status':
       snapshot.status = msg.text;
       break;
     case 'subs-status':
       snapshot.subs = { mode: msg.mode, delaySec: msg.delaySec, text: msg.text };
       break;
-    case 'level':
-      if (msg.peak > 0) snapshot.heard = true;
-      break;
     case 'error':
       snapshot.problem = msg.message;
       break;
-    case 'muted': {
-      const { target: _target, type: _type, ...mute } = msg;
-      snapshot.mutes = [mute, ...snapshot.mutes].slice(0, MAX_MUTES);
+    case 'muted':
       snapshot.muteCount++;
       break;
-    }
   }
 }
 
-function emit(msg: ToMeter): void {
+function emit(msg: ToPopup): void {
   remember(msg);
   chrome.runtime.sendMessage(msg).catch(() => {});
 }
-const status = (text: string): void => emit({ target: 'meter', type: 'status', text });
+const status = (text: string): void => emit({ target: 'popup', type: 'status', text });
 
 function applyAutomation(): void {
   if (!ctx || !gain) return;
@@ -181,7 +169,7 @@ function applyAutomation(): void {
 function onRecognizerEvent(kind: 'partial' | 'final', words: { text: string; start?: number; end?: number }[]): void {
   dbg.events++;
   dbg.last = kind + ':' + words.map((w) => w.text).join(' ');
-  if (!ctx || !settings.enabled) return;
+  if (!ctx) return;
   if (kind === 'final') checkSync(words);
   if (subtitlesActive()) {
     matcher.reset();
@@ -192,10 +180,7 @@ function onRecognizerEvent(kind: 'partial' | 'final', words: { text: string; sta
   for (const w of matcher.process(words)) {
     const win = planMuteWindow(w, now, { ...DEFAULT_PLAN, delaySec: settings.delaySec, padSec: settings.padSec });
     if (!win) continue;
-    windows.push({
-      from: win.from, to: win.to,
-      mute: { word: w.text, late: win.late, timed: w.start !== undefined, source: 'live', windowMs: Math.round((win.to - win.from) * 1000) },
-    });
+    windows.push({ from: win.from, to: win.to });
     changed = true;
   }
   if (changed) applyAutomation();
@@ -230,22 +215,13 @@ function stopRecognizer(): void {
 }
 
 function applySettings(next: Settings): void {
-  const prev = settings;
   settings = next;
   matcher.setPredicate(compileBlocklist(next.words));
   if (!ctx || !delay) return;
   planSubtitles(true);
-  if (!next.enabled) {
-    windows = [];
-    applyAutomation();
-    stopRecognizer();
-    status('Muting is off (no delay, no recognition)');
-  } else if (!prev.enabled) {
-    void startRecognizer();
-  }
 }
 
-async function startCapture(streamId: string, tabTitle: string, initial: Settings): Promise<void> {
+async function startCapture(streamId: string, initial: Settings): Promise<void> {
   await stopCapture();
   snapshot = emptySnapshot();
   settings = { ...DEFAULTS, ...initial };
@@ -265,20 +241,20 @@ async function startCapture(streamId: string, tabTitle: string, initial: Setting
     } as unknown as MediaStreamConstraints;
     stream = await navigator.mediaDevices.getUserMedia(constraints);
   } catch (err) {
-    emit({ target: 'meter', type: 'error', message: `getUserMedia failed: ${String(err)}` });
+    emit({ target: 'popup', type: 'error', message: `getUserMedia failed: ${String(err)}` });
     return;
   }
   const track = stream.getAudioTracks()[0];
   if (!track) {
-    emit({ target: 'meter', type: 'error', message: 'Stream has no audio track.' });
+    emit({ target: 'popup', type: 'error', message: 'Stream has no audio track.' });
     return;
   }
-  track.addEventListener('ended', () => emit({ target: 'meter', type: 'error', message: 'The captured audio ended. Stop and start again.' }));
+  track.addEventListener('ended', () => emit({ target: 'popup', type: 'error', message: 'The captured audio ended. Stop and start again.' }));
 
   ctx = new AudioContext();
   const source = ctx.createMediaStreamSource(stream);
   delay = ctx.createDelay(5);
-  currentDelay = settings.enabled ? settings.delaySec : 0;
+  currentDelay = settings.delaySec;
   delay.delayTime.value = currentDelay;
   gain = ctx.createGain();
   source.connect(delay).connect(gain).connect(ctx.destination);
@@ -312,35 +288,22 @@ async function startCapture(streamId: string, tabTitle: string, initial: Setting
   timer = window.setInterval(() => {
     if (!ctx) return;
     analyser.getFloatTimeDomainData(buf);
-    let sumSq = 0;
-    let peak = 0;
-    for (const v of buf) {
-      sumSq += v * v;
-      const a = Math.abs(v);
-      if (a > peak) peak = a;
-    }
+    const isSilent = buf.every((v) => v === 0);
     outAnalyser.getFloatTimeDomainData(outBuf);
     let outPeak = 0;
     for (const v of outBuf) outPeak = Math.max(outPeak, Math.abs(v));
-    zeroRunMs = peak === 0 ? zeroRunMs + METER_INTERVAL_MS : 0;
+    zeroRunMs = isSilent ? zeroRunMs + LEVEL_INTERVAL_MS : 0;
     const now = ctx.currentTime;
     reportStartedMutes(now);
     windows = windows.filter((w) => w.to > now - 1);
     emit({
-      target: 'meter', type: 'level', rms: Math.sqrt(sumSq / buf.length), peak, outPeak, zeroRunMs, ctxState: ctx.state,
+      target: 'popup', type: 'level', outPeak, zeroRunMs, ctxState: ctx.state,
       muting: [...windows, ...subWindows].some((w) => w.from <= now && now <= w.to),
     });
-  }, METER_INTERVAL_MS);
+  }, LEVEL_INTERVAL_MS);
 
-  emit({
-    target: 'meter', type: 'info', info: {
-      sampleRate: ctx.sampleRate, baseLatency: ctx.baseLatency, outputLatency: ctx.outputLatency,
-      channelCount: track.getSettings().channelCount, trackLabel: track.label, tabTitle,
-    },
-  });
   planSubtitles(true);
-  if (settings.enabled) void startRecognizer();
-  else status('Muting is off (no delay, no recognition)');
+  void startRecognizer();
 }
 
 async function stopCapture(): Promise<void> {
@@ -366,7 +329,7 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
   sendResponse(true); // the service worker retries until it sees this
   switch (msg.type) {
     case 'start':
-      void startCapture(msg.streamId, msg.tabTitle, msg.settings);
+      void startCapture(msg.streamId, msg.settings);
       break;
     case 'settings':
       applySettings({ ...DEFAULTS, ...msg.settings });
@@ -390,7 +353,7 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
       onClock(msg);
       break;
     case 'hello':
-      emit({ target: 'meter', type: 'snapshot', snapshot });
+      emit({ target: 'popup', type: 'snapshot', snapshot });
       break;
   }
 });

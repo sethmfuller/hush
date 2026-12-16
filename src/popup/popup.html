@@ -18,8 +18,6 @@
   header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
   header img { width: 24px; height: 24px; border-radius: 50%; }
   h1 { flex: 1; margin: 0; font-size: 15px; font-weight: 650; }
-  #openFull { display: flex; padding: 5px; border-radius: 6px; color: var(--dim); }
-  #openFull:hover { background: var(--card); color: var(--text); }
 
   .card { padding: 11px 12px; background: var(--card); border-radius: 10px; }
   .hero { display: flex; align-items: center; gap: 12px; }
@@ -41,31 +39,42 @@
   #mode { display: flex; align-items: center; gap: 7px; margin-top: 11px; font-weight: 600; color: var(--teal); }
   #mode::before { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   #mode[data-mode=delay] { color: var(--warn); }
-  #mode[data-mode=off] { color: var(--dim); }
   #subs { margin-top: 2px; color: var(--dim); font-size: 12px; }
 
   #count { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; }
 
-  .settings { margin: 10px 0 0; padding: 0 2px; }
-  .settings label { display: flex; align-items: center; min-height: 29px; gap: 10px; cursor: pointer; }
-  .settings label > span { flex: 1; }
-  .settings input[type=checkbox] { appearance: none; position: relative; flex: none; width: 30px; height: 18px; margin: 0; border-radius: 9px; background: #3a505a; cursor: pointer; transition: background .15s; }
-  .settings input[type=checkbox]::after { content: ''; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: transform .15s; }
-  .settings input[type=checkbox]:checked { background: var(--teal); }
-  .settings input[type=checkbox]:checked::after { transform: translateX(12px); }
 
-  #openWords { display: flex; justify-content: space-between; width: 100%; margin-top: 8px; padding: 9px 12px; border-radius: 8px; background: var(--card); }
-  #openWords:hover { background: #1f323a; }
+  #words { margin-top: 10px; border-radius: 8px; background: var(--card); }
+  #words summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; cursor: pointer; list-style: none; }
+  #words summary:hover { background: #1f323a; }
+  #words summary::before { content: ''; flex: none; width: 6px; height: 6px; margin: 0 2px 0 1px; border: solid var(--dim); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .15s; }
+  #words[open] summary::before { transform: rotate(45deg); }
+  #words summary span:first-child { flex: 1; }
   #wordCount { color: var(--dim); }
+  .editor { padding: 4px 12px 11px; }
+  #addWord { display: flex; gap: 8px; }
+  #newWord { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid #3a505a; border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+  #newWord::placeholder { color: var(--dim); }
+  #addWord button { padding: 6px 12px; border-radius: 6px; background: #2b414b; font-weight: 600; }
+  #addWord button:hover { background: #35505c; }
+  #wordNote { margin: 6px 0 8px; color: var(--dim); font-size: 12px; }
+  #wordNote.warn { color: var(--warn); }
+  #wordList { max-height: 168px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  #wordList li { display: flex; align-items: center; padding-left: 2px; }
+  #wordList li + li { border-top: 1px solid var(--line); }
+  #wordList li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  #wordList button { flex: none; width: 28px; height: 26px; color: var(--dim); font-size: 16px; line-height: 1; }
+  #wordList button:hover { color: var(--mute); }
+  #wordList :focus-visible { outline-offset: -2px; }
+  #resetWords { margin-top: 8px; padding: 0; color: var(--teal); font-size: 12px; font-weight: 600; }
+  #resetWords:hover { text-decoration: underline; }
+  #resetWords.confirm { color: var(--warn); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
 <header>
   <img src="icons/icon-48.png" alt="" />
   <h1>Hush</h1>
-  <button id="openFull" title="Open full window" aria-label="Open full window">
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 2.5h4v4M13.5 2.5 8 8M6.5 3.5h-3a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-3" /></svg>
-  </button>
 </header>
 
 <section class="card" id="card">
@@ -85,10 +94,17 @@
   </div>
 </section>
 
-<section class="settings">
-  <label><span>Mute blocked words</span><input type="checkbox" id="enabled" /></label>
-</section>
-
-<button id="openWords"><span>Edit blocked words</span><span id="wordCount"></span></button>
+<details id="words">
+  <summary><span>Edit blocked words</span><span id="wordCount"></span></summary>
+  <div class="editor">
+    <form id="addWord">
+      <input id="newWord" type="text" placeholder="Add a word" aria-label="Add a word" aria-describedby="wordNote" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <button>Add</button>
+    </form>
+    <div id="wordNote" role="status"></div>
+    <ul id="wordList" aria-label="Blocked words"></ul>
+    <button id="resetWords" type="button">Reset to defaults</button>
+  </div>
+</details>
 <script type="module" src="popup.js"></script>
 </html>

@@ -137,7 +137,7 @@ new MutationObserver((records) => {
 // A caption can be drawn before the video reports its position.
 for (const ev of ['loadeddata', 'seeked', 'playing']) document.addEventListener(ev, () => cleanTree(document), true);
 
-// Captions are always cleaned, even when muting is off or the tab is not captured.
+// Captions are always cleaned, even when the tab is not captured.
 async function applyCaptionSettings(): Promise<void> {
   const s = await loadSettings();
   isBlocked = compileBlocklist(s.words);

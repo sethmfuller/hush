@@ -1,6 +1,6 @@
 import type { SubsStatus } from './messages';
 
-/** Fills the #mode indicator and the #subs detail line, which the popup and the full window share. */
+/** Fills the #mode indicator and the #subs detail line in the popup. */
 export function showMode(s: SubsStatus | null): void {
   const mode = document.getElementById('mode')!;
   const subs = document.getElementById('subs')!;
@@ -10,7 +10,6 @@ export function showMode(s: SubsStatus | null): void {
   mode.textContent = {
     subtitles: 'Using subtitles, no delay',
     delay: `Using ${s.delaySec.toFixed(1)} s audio delay`,
-    off: 'Muting is off, no delay',
   }[s.mode];
   subs.textContent = s.text;
 }

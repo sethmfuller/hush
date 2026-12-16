@@ -26,9 +26,8 @@ After reloading the extension, also reload any Prime Video tab, because its old 
 Each context is a separate bundle. Messages are typed in `src/shared/messages.ts` and routed by their `target` field, so every listener must ignore targets other than its own. A send succeeds if any page receives it, so the offscreen document acknowledges its messages with `true`.
 
 - **Service worker** (`src/background/`): starts and stops sessions when the popup asks, gets the tabCapture stream ID, and owns the offscreen document. It can be suspended at any time, so session state lives in `chrome.storage.session`, not module variables (`src/shared/session.ts`).
-- **Offscreen document** (`src/offscreen/offscreen.ts`): the audio graph, recognizer and all mute scheduling. It cannot use `chrome.storage`; the service worker passes settings in with `start` and relays later changes. It also keeps the `Snapshot` (status, recent mutes) that UI pages request with `hello`.
-- **Popup** (`src/popup/`): opens from the toolbar icon, with start/stop, the on/off switch, the subtitles/delay indicator and a count of muted words. Chrome closes it on any focus loss, so it must rebuild its view each time it opens.
-- **Full window** (`src/meter/`): opened from the popup, adds the timing sliders, diagnostics, the word list and the full log. Both UI pages receive `target: 'meter'` messages, write settings straight to storage, and share `src/shared/settings-controls.ts`, which finds controls by element ID. Closing either one does not end the session.
+- **Offscreen document** (`src/offscreen/offscreen.ts`): the audio graph, recognizer and all mute scheduling. It cannot use `chrome.storage`; the service worker passes settings in with `start` and relays later changes. It also keeps the `Snapshot` (status, mute count) that the popup requests with `hello`.
+- **Popup** (`src/popup/`): opens from the toolbar icon, with start/stop, the subtitles/delay indicator, a count of muted words and a collapsed word-list editor. It is the only UI page; it receives `target: 'popup'` messages and writes settings straight to storage. Chrome closes it on any focus loss, so it must rebuild its view each time it opens and save every edit at once. Closing it does not end the session.
 - **Prime Video scripts** (`src/prime/`): `hook-main.ts` runs in the page's MAIN world and wraps `fetch`/XHR to find subtitles. It has no extension APIs, so it passes data by `window.postMessage` to `content.ts` (isolated world), which sends cues and the video clock to the service worker, which relays them to offscreen only if they come from the captured tab.
 
 Audio graph: the stream goes through DelayNode then GainNode to the output. It is also tapped undelayed by an AudioWorklet, resampled to 16 kHz and fed to the `Recognizer`.
@@ -54,8 +53,8 @@ Most timing bugs come from mixing these:
 ## Conventions
 
 - Logic in `src/muter/`, `resample.ts`, and `src/prime/{captions,tracks,ttml}.ts` is pure (no browser APIs) and unit-tested. Keep browser wiring in the entry points. There are no automated tests for the wiring.
-- `src/shared/blocked-words.ts` is the only place that lists the built-in words. Tests use harmless stand-ins; do not write real blocked words elsewhere. A list saved in the full window overrides this file, so edits to it may seem to have no effect until **Reset to defaults**.
-- New settings go in `Settings` and `DEFAULTS` (`src/shared/settings.ts`); stored values are merged over the defaults.
+- `src/shared/blocked-words.ts` is the only place that lists the built-in words. Tests use harmless stand-ins; do not write real blocked words elsewhere. A list edited in the popup overrides this file, so edits to it may seem to have no effect until **Reset to defaults**.
+- New settings go in `Settings` and `DEFAULTS` (`src/shared/settings.ts`); stored values are merged over the defaults. The timing settings have no UI.
 - `hook-main.ts` must never break the page: it swallows its own errors and only reads responses. Prime's endpoint and caption class names are undocumented and may change.
 
 ## Build gotchas

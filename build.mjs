@@ -8,7 +8,6 @@ const watch = process.argv.includes('--watch');
 const entries = {
   'service-worker': 'src/background/service-worker.ts',
   offscreen: 'src/offscreen/offscreen.ts',
-  meter: 'src/meter/meter.ts',
   popup: 'src/popup/popup.ts',
   'tap-worklet': 'src/offscreen/tap-worklet.ts',
 };
@@ -72,7 +71,6 @@ const contentOptions = {
 async function copyStatic() {
   await cp('public', OUT, { recursive: true });
   await cp('src/offscreen/offscreen.html', `${OUT}/offscreen.html`);
-  await cp('src/meter/meter.html', `${OUT}/meter.html`);
   await cp('src/popup/popup.html', `${OUT}/popup.html`);
 }
 

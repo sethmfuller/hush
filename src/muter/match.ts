@@ -9,14 +9,14 @@ export interface RecWord {
 
 export const normalizeToken = (t: string): string => t.toLowerCase().replace(/[^a-z0-9'*]/g, '');
 
-/** Parse the editable word list: one entry per line, `#` comments, blanks ignored, deduped. */
-export function parseWordList(text: string): string[] {
-  const out = new Set<string>();
-  for (const line of text.split(/\r?\n/)) {
-    const w = line.replace(/#.*/, '').trim().toLowerCase();
-    if (w) out.add(w);
-  }
-  return [...out];
+/**
+ * Entries typed into the popup's word field, separated by commas. Returns null if any could
+ * never match (matching is word by word, so no phrases) or would match everything (a bare `*`).
+ */
+export function parseNewWords(text: string): string[] | null {
+  const entries = text.toLowerCase().replace(/[\u2018\u2019]/g, "'").split(',').map((w) => w.trim()).filter(Boolean);
+  if (entries.some((w) => normalizeToken(w) !== w || !/[a-z0-9]/.test(w))) return null;
+  return [...new Set(entries)];
 }
 
 const escapeRe = (s: string): string => s.replace(/[.+?^${}()|[\]\\]/g, '\\$&');

@@ -12,7 +12,6 @@ hush/
     shared/messages.ts            typed runtime messages            [P0]
     background/service-worker.ts  toolbar click, tabCapture, offscreen lifecycle [P0]
     offscreen/offscreen.{html,ts} getUserMedia + Web Audio graph    [P0, extended P2]
-    meter/meter.{html,ts}         live level meter + DRM diagnostics [P0]
     recognizer/types.ts           Recognizer interface              [P1]
     recognizer/<engine>.ts        one file per engine under test    [P1]
     muter/match.ts                word matching (pure, unit-tested) [P2]
@@ -34,22 +33,12 @@ npm run build
 3. Open a tab with audio (YouTube, Prime Video), start playback.
 4. Click the extension's toolbar icon (pin it via the puzzle-piece menu). A small popup opens; press **Start**. A `REC` badge appears.
 5. To stop, open the popup and press **Stop**, or close the tab. Closing the popup does not stop muting.
-6. The arrow in the popup's top corner opens the full window, with detailed meters, diagnostics and the word list. Closing that window does not stop muting either.
 
 You should still hear the audio: capture silences the tab, and the extension plays it back through Web Audio.
 
-### What the meter tells you
-
-- **RMS / Peak bars** (dBFS, -60 to 0), with a peak-hold marker.
-- **Verdict box**
-  - green: non-zero samples are arriving, so capture works for this tab.
-  - red: exact digital zeros since capture began. Either nothing is playing or the audio is blanked (DRM).
-  - amber: zeros after earlier audio (paused), or AudioContext not `running`.
-- Sample rate, base and output latency, channel count, track label.
-
 ### Test matrix to report back
 
-| Site | HW accel | Meter moves? | Audible? | Verdict color | Notes |
+| Site | HW accel | Level bar moves? | Audible? | Popup status | Notes |
 | --- | --- | --- | --- | --- | --- |
 | YouTube | on | | | | |
 | YouTube | off | | | | |
@@ -66,19 +55,19 @@ Tips: play real speech/music, not a paused or loading screen. Tabs on `chrome://
 npm install && npm run build && npm test
 ```
 
-Load `dist/` unpacked (or click the reload icon on the extension's card), open a tab with audio, click the toolbar icon and press **Start**. The popup has the on/off switch, an indicator of whether subtitles or the audio delay is in use, output level and a count of muted words. The full window, opened from the popup, shows:
+Load `dist/` unpacked (or click the reload icon on the extension's card), open a tab with audio, click the toolbar icon and press **Start**. The popup has an indicator of whether subtitles or the audio delay is in use, output level and a count of muted words. **Edit blocked words** opens the word list. Add words (`*` is a wildcard, commas separate several) or remove them; each change is saved at once.
 
-- **Mute blocked words** on/off. Off means no delay and no recognition.
-- **Delay** (0.5 to 3 s, default 1.5). Audio plays this far behind the video. Must exceed recognition latency plus word length.
-- **Padding** (default 100 ms) added before and after each muted word.
-- **Blocked words**: one per line, `*` wildcard, `#` comments. Click **Save words**.
-- Status line, a red lamp while a mute is active, a log of recent mutes, and an **Output** meter showing what you actually hear.
+Timing has no controls. The defaults are in `src/shared/settings.ts`:
+
+- `delaySec` (1.5 s): how far audio plays behind the video. Must exceed recognition latency plus word length.
+- `padSec` (100 ms): added before and after each muted word.
+- `subMarginSec` (350 ms): widens mutes timed from subtitles.
 
 The first start loads a 41 MB speech model (about 1 s).
 
 ### How a word gets muted
 
-Vosk (small English model, bundled, runs in a worker) gives partial results as you speak. They have no timestamps, so the muter assumes the word ended 0.2 to 0.9 s ago (measured range) and mutes from the earliest plausible start to the latest plausible end, shifted by the delay. Final results carry real timestamps and are used when they arrive first. A `LATE` tag in the log means the delay was too small for that word.
+Vosk (small English model, bundled, runs in a worker) gives partial results as you speak. They have no timestamps, so the muter assumes the word ended 0.2 to 0.9 s ago (measured range) and mutes from the earliest plausible start to the latest plausible end, shifted by the delay. Final results carry real timestamps and are used when they arrive first.
 
 ### Tuning notes from testing (Chromium, synthetic speech over music)
 
@@ -91,8 +80,7 @@ Vosk (small English model, bundled, runs in a worker) gives partial results as y
 src/muter/       match.ts (matching), plan.ts (windows), automation.ts (gain events)   unit tested
 src/recognizer/  types.ts (swappable interface), vosk.ts, resample.ts                    resample tested
 src/offscreen/   audio graph, tap worklet
-src/popup/       toolbar popup: start/stop, main settings, mute count
-src/meter/       full window: meters, diagnostics, word list, log
+src/popup/       toolbar popup: start/stop, word list, mute count
 src/background/  session start/stop, tab capture, settings relay (offscreen pages cannot use chrome.storage)
 test/            vitest, `npm test`
 ```
@@ -107,7 +95,7 @@ On Prime Video the extension reads the English subtitle file the player lists, s
 
 - `src/prime/hook-main.ts` runs in the page, watches responses whose URL contains `PlaybackResources`, and loads the English TTML file. The endpoint is undocumented and may change.
 - `src/prime/content.ts` parses it and reports the video clock four times a second.
-- `src/muter/subtitles.ts` estimates where a word falls in its line. Files give a time per line, not per word, so each mute is about 1.2 s wide (**Subtitle margin** adjusts it).
+- `src/muter/subtitles.ts` estimates where a word falls in its line. Files give a time per line, not per word, so each mute is about 1.2 s wide (`subMarginSec` adjusts it).
 - `src/muter/calibrate.ts` compares live recognition with the subtitle text to confirm the file matches and correct any offset (3 matching lines needed, also after an ad break shifts the timeline). An utterance too garbled to match a line still counts as fitting if at least two of its longer words are in the subtitles at that moment. If 8 utterances in a row do not fit, it falls back to live recognition with the delay.
 
 If no file is found, or it does not fit, the extension times mutes from the captions shown on screen instead, so captions must be turned on in the player. It also picks up a whole subtitle file when the player parses one. The line under the mode indicator says which source is in use. On-screen captions are known only once they appear, so a word spoken right at the start of a line can slip through.
@@ -116,8 +104,8 @@ Limits: words missing from the subtitles are not muted in this mode, and until s
 
 ### Captions
 
-`src/prime/content.ts` also replaces blocked words with `___` in Prime's on-screen captions before they are drawn. It looks for the player's caption element (an undocumented class name) or, failing that, text that matches the subtitle line playing now. It always runs, even if muting is off or the tab is not being captured.
+`src/prime/content.ts` also replaces blocked words with `___` in Prime's on-screen captions before they are drawn. It looks for the player's caption element (an undocumented class name) or, failing that, text that matches the subtitle line playing now. It always runs, even if the tab is not being captured.
 
 ### Word list
 
-The built-in words live only in `src/shared/blocked-words.ts`. Rebuild after editing it. A list saved in the full window takes priority; **Reset to defaults** goes back to the file. Tests use harmless stand-in words.
+The built-in words live only in `src/shared/blocked-words.ts`. Rebuild after editing it. A list edited in the popup takes priority; **Reset to defaults** goes back to the file. Tests use harmless stand-in words.

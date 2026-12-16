@@ -2,7 +2,9 @@ import type { Message, StartResult } from '../shared/messages';
 import { pct, toDb } from '../shared/level';
 import { showMode } from '../shared/mode';
 import { watchSession, type Session } from '../shared/session';
-import { bindSettingsControls } from '../shared/settings-controls';
+import { DEFAULT_WORDS } from '../shared/blocked-words';
+import { SETTINGS_KEY, loadSettings, saveSettings, type Settings } from '../shared/settings';
+import { parseNewWords } from '../muter/match';
 
 // Chrome closes the popup whenever it loses focus, so it holds no state of its own:
 // each time it opens it reads the session and asks the offscreen document for a snapshot.
@@ -57,7 +59,7 @@ function renderCount(): void {
 }
 
 chrome.runtime.onMessage.addListener((msg: Message) => {
-  if (msg.target !== 'meter' || !session) return;
+  if (msg.target !== 'popup' || !session) return;
   switch (msg.type) {
     case 'snapshot':
       ({ status, problem, muteCount } = msg.snapshot);
@@ -106,21 +108,93 @@ $('toggle').addEventListener('click', () => {
 });
 $('switchTab').addEventListener('click', () => void start());
 
-/** Focuses the full window if it is already open. */
-async function openFull(hash = ''): Promise<void> {
-  const url = chrome.runtime.getURL('meter.html');
-  const pages = await chrome.runtime.getContexts({ contextTypes: [chrome.runtime.ContextType.TAB] });
-  const open = pages.find((p) => p.documentUrl?.startsWith(url));
-  if (open) await chrome.windows.update(open.windowId, { focused: true });
-  else await chrome.windows.create({ url: `meter.html${hash}`, type: 'popup', width: 380, height: 720 });
-  window.close();
-}
-$('openFull').addEventListener('click', () => void openFull());
-$('openWords').addEventListener('click', () => void openFull('#words'));
+// ---- word list ----
+// Every change is saved at once, because the popup can close at any moment.
 
-void bindSettingsControls((s) => {
-  $('wordCount').textContent = String(s.words.filter((w) => w.trim() && !w.trim().startsWith('#')).length);
+let words: string[] = [];
+
+const WORD_HINT = 'Use * for any letters: word* also matches longer words.';
+
+function note(text = WORD_HINT, warn = false): void {
+  $('wordNote').textContent = text;
+  $('wordNote').classList.toggle('warn', warn);
+}
+
+function armReset(armed: boolean): void {
+  $('resetWords').classList.toggle('confirm', armed);
+  $('resetWords').textContent = armed ? 'Discard your changes? Click again to reset' : 'Reset to defaults';
+}
+
+function renderWords(next: string[]): void {
+  if (next.join('\n') !== words.join('\n')) {
+    words = next;
+    $('wordList').replaceChildren(
+      ...words.map((word) => {
+        const li = document.createElement('li');
+        const text = document.createElement('span');
+        text.textContent = word;
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.textContent = '×';
+        remove.title = 'Remove';
+        remove.setAttribute('aria-label', `Remove ${word}`);
+        remove.addEventListener('click', () => removeWord(word));
+        li.append(text, remove);
+        return li;
+      }),
+    );
+  }
+  $('wordCount').textContent = String(words.length);
+  $('wordList').hidden = words.length === 0;
+  $('resetWords').hidden = words.join('\n') === DEFAULT_WORDS.join('\n');
+  armReset(false);
+}
+
+function setWords(next: string[]): void {
+  renderWords(next);
+  void saveSettings({ words: next }).catch(() => note('Could not save. Try again.', true));
+}
+
+function removeWord(word: string): void {
+  const index = words.indexOf(word);
+  const scroll = $('wordList').scrollTop;
+  setWords(words.filter((w) => w !== word));
+  note(`Removed ${word}`);
+  // The list was rebuilt, so put the scroll position and keyboard focus back.
+  $('wordList').scrollTop = scroll;
+  const buttons = $('wordList').querySelectorAll('button');
+  (buttons[Math.min(index, buttons.length - 1)] ?? $('newWord')).focus({ preventScroll: true });
+}
+
+$('addWord').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const field = $<HTMLInputElement>('newWord');
+  const typed = parseNewWords(field.value);
+  if (!typed) return note('Single words only, using letters, numbers, \' and *. Separate several with commas.', true);
+  if (typed.length === 0) return;
+  const existing = new Set(words.map((w) => w.toLowerCase()));
+  const added = typed.filter((w) => !existing.has(w));
+  field.value = '';
+  if (added.length === 0) return note('Already on the list');
+  setWords([...added, ...words]); // newest first, so the new word is visible
+  $('wordList').scrollTop = 0;
+  note(`Added ${added.join(', ')}`);
 });
+
+$('resetWords').addEventListener('click', () => {
+  if (!$('resetWords').classList.contains('confirm')) return armReset(true);
+  setWords(DEFAULT_WORDS);
+  note('Back to the default words');
+  $('newWord').focus();
+});
+$('resetWords').addEventListener('blur', () => armReset(false));
+
+const showSettings = (s: Settings): void => renderWords(s.words);
+chrome.storage.onChanged.addListener((changes, area) => {
+  if (area === 'local' && changes[SETTINGS_KEY]) void loadSettings().then(showSettings);
+});
+note();
+void loadSettings().then(showSettings);
 
 [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 await watchSession((s) => {

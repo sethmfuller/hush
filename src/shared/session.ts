@@ -1,5 +1,5 @@
 // The running capture. Lives in storage.session because the service worker can be
-// suspended at any time; the popup and the full window read it from there too.
+// suspended at any time; the popup reads it from there too.
 export interface Session {
   tabId: number;
   tabTitle: string;

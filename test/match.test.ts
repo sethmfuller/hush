@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { compileBlocklist, normalizeToken, parseWordList, WordMatcher } from '../src/muter/match';
+import { compileBlocklist, normalizeToken, parseNewWords, WordMatcher } from '../src/muter/match';
 
-describe('parseWordList', () => {
-  it('ignores blanks and comments, lowercases, dedupes', () => {
-    expect(parseWordList('Darn\n\n# note\n  heck  # trailing\ndarn\r\nFrick*')).toEqual(['darn', 'heck', 'frick*']);
+describe('parseNewWords', () => {
+  it('splits on commas, trims, lowercases, dedupes', () => {
+    expect(parseNewWords(' Darn, heck ,,darn, Frick*')).toEqual(['darn', 'heck', 'frick*']);
+    expect(parseNewWords('  ')).toEqual([]);
+  });
+  it('accepts curly apostrophes', () => {
+    expect(parseNewWords('dang\u2019s')).toEqual(["dang's"]);
+  });
+  it('rejects entries that could never match, or match everything', () => {
+    for (const t of ['darn it', 'da-rn', 'heck, oh no', '*', "'"]) expect(parseNewWords(t)).toBeNull();
   });
 });
 

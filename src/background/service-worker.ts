@@ -76,7 +76,6 @@ async function start(tabId: number, tabTitle: string): Promise<StartResult> {
       target: 'offscreen',
       type: 'start',
       streamId,
-      tabTitle,
       settings: await loadSettings(),
     });
     await setBadge('REC');

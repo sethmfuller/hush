@@ -9,67 +9,39 @@ type SubtitlePayload =
   | { type: 'clock'; mediaTime: number; epochMs: number; rate: number; paused: boolean };
 
 // Messages passed over chrome.runtime between the service worker,
-// the offscreen document and the UI. `target` routes them. 'meter' means every open
-// UI page: the toolbar popup and the full window.
+// the offscreen document and the UI. `target` routes them.
 
 export type ToOffscreen =
   | ({ target: 'offscreen' } & SubtitlePayload)
-  | { target: 'offscreen'; type: 'start'; streamId: string; tabTitle: string; settings: Settings }
+  | { target: 'offscreen'; type: 'start'; streamId: string; settings: Settings }
   | { target: 'offscreen'; type: 'settings'; settings: Settings }
   | { target: 'offscreen'; type: 'stop' }
-  | { target: 'offscreen'; type: 'hello' }; // a UI page opened and asks for a snapshot
-
-export interface CaptureInfo {
-  sampleRate: number;
-  baseLatency: number;
-  outputLatency: number;
-  channelCount: number | undefined;
-  trackLabel: string;
-  tabTitle: string;
-}
-
-export interface MutedWord {
-  word: string;
-  late: boolean;
-  timed: boolean;
-  source: 'live' | 'subtitles';
-  windowMs: number;
-  /** Epoch ms when the mute started to play. */
-  at: number;
-}
+  | { target: 'offscreen'; type: 'hello' }; // the popup opened and asks for a snapshot
 
 export interface SubsStatus {
   /** How words are being muted right now: from subtitle timing, or live recognition with delayed audio. */
-  mode: 'subtitles' | 'delay' | 'off';
+  mode: 'subtitles' | 'delay';
   /** The audio delay in use. */
   delaySec: number;
   /** Why, in words. */
   text: string;
 }
 
-/** What a UI page needs to catch up, since it can open or close at any point in a session. */
+/** What the popup needs to catch up, since it can open or close at any point in a session. */
 export interface Snapshot {
-  info: CaptureInfo | null;
   status: string;
   subs: SubsStatus | null;
   /** Why capture is not working, if it is not. */
   problem: string | null;
-  /** Any non-zero audio has arrived since capture started. */
-  heard: boolean;
-  /** Newest first, capped. */
-  mutes: MutedWord[];
   muteCount: number;
 }
 
-export type ToMeter =
-  | { target: 'meter'; type: 'snapshot'; snapshot: Snapshot }
-  | { target: 'meter'; type: 'info'; info: CaptureInfo }
+export type ToPopup =
+  | { target: 'popup'; type: 'snapshot'; snapshot: Snapshot }
   | {
-      target: 'meter';
+      target: 'popup';
       type: 'level';
-      rms: number; // linear 0..1
-      peak: number; // linear 0..1
-      /** Peak of what is actually played, after delay and muting. */
+      /** Peak of what is actually played, after delay and muting. Linear 0..1. */
       outPeak: number;
       /** ms the signal has been exactly 0.0 (digital silence). */
       zeroRunMs: number;
@@ -77,10 +49,10 @@ export type ToMeter =
       /** A mute window is active right now. */
       muting: boolean;
     }
-  | { target: 'meter'; type: 'status'; text: string }
-  | ({ target: 'meter'; type: 'subs-status' } & SubsStatus)
-  | ({ target: 'meter'; type: 'muted' } & MutedWord)
-  | { target: 'meter'; type: 'error'; message: string };
+  | { target: 'popup'; type: 'status'; text: string }
+  | ({ target: 'popup'; type: 'subs-status' } & SubsStatus)
+  | { target: 'popup'; type: 'muted' } // a muted word started to play
+  | { target: 'popup'; type: 'error'; message: string };
 
 export type ToBackground =
   | { target: 'background'; type: 'start'; tabId: number; tabTitle: string } // answered with a StartResult
@@ -94,4 +66,4 @@ export interface StartResult {
 
 export type ToContent = { target: 'content'; type: 'resend' };
 
-export type Message = ToOffscreen | ToMeter | ToBackground | ToContent;
+export type Message = ToOffscreen | ToPopup | ToBackground | ToContent;
