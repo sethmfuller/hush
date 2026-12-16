@@ -66,6 +66,8 @@ export interface StartResult {
   error: string | null;
 }
 
-export type ToContent = { target: 'content'; type: 'resend' };
+export type ToContent =
+  | { target: 'content'; type: 'resend' } // the tab is being captured: send what is known about its subtitles
+  | { target: 'content'; type: 'stopped' };
 
 export type Message = ToOffscreen | ToPopup | ToBackground | ToContent;

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { compileBlocklist } from '../src/muter/match';
 import { buildMediaWindows } from '../src/muter/subtitles';
-import { captionRequest, pageVideoId, parseTimedText } from '../src/youtube/timedtext';
+import { captionRequest, chooseCaptions, pageVideoId, parseTimedText } from '../src/youtube/timedtext';
 
 const blocked = compileBlocklist(['heck']);
 const file = (events: unknown[]): string => JSON.stringify({ wireMagic: 'pb3', events });
@@ -60,6 +60,15 @@ describe('captionRequest', () => {
     expect(at('v=abc&lang=de&tlang=en')).toBeNull();
     expect(at('v=abc&lang=en&tlang=fr')).toBeNull();
     expect(captionRequest('/api/stats?v=abc&lang=en', 'https://www.youtube.com/')).toBeNull();
+  });
+});
+
+describe('chooseCaptions', () => {
+  const t = (languageCode: string, kind?: string) => ({ languageCode, kind });
+  it('prefers written English captions, then auto-generated ones', () => {
+    expect(chooseCaptions([t('de'), t('en', 'asr'), t('en-GB')])).toEqual(t('en-GB'));
+    expect(chooseCaptions([t('de'), t('en', 'asr')])).toEqual(t('en', 'asr'));
+    expect(chooseCaptions([t('de')])).toBeNull();
   });
 });
 

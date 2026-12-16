@@ -30,7 +30,7 @@ npm run build
 
 To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list.
 
-On Prime Video, turn captions on in the player so Hush can use them as a backup. On YouTube, turn on English captions (CC) for each video, because the player only loads the subtitle file then. You can turn them off again once the popup says **Using subtitles**.
+On Prime Video, turn captions on in the player so Hush can use them as a backup. On YouTube you don't need to: if captions are off, Hush switches them on out of sight for a moment to load the subtitle file, then puts your setting back.
 
 ## How Hush chooses a muting method
 
@@ -45,7 +45,7 @@ The first two methods need support for each streaming service. Speech recognitio
 | Service | Subtitle file | On-screen captions | Speech recognition |
 | --- | :---: | :---: | :---: |
 | Prime Video | Yes | Yes | Yes |
-| YouTube | Yes, with captions turned on | No | Should work, not tested |
+| YouTube | Yes | No | Should work, not tested |
 | Netflix, Disney+, Hulu, Max and others | No | No | Should work, not tested |
 
 Prime Video support covers primevideo.com and the Amazon sites for the US, UK, Canada, Australia, Germany, France, Italy, Spain, India and Japan. Subtitles must be in English.

@@ -1,20 +1,93 @@
 // Runs in the page's own world on YouTube. Hands the caption files that the player loads to
 // content.ts. It cannot load them itself: YouTube answers with an empty file unless the request
-// carries a token that only the player has. It only reads responses and passes nothing else along.
-import { captionRequest } from './timedtext';
+// carries a token that only the player has. So when content.ts asks for captions that are not on,
+// it switches them on, unseen, until the player has loaded the file.
+import { captionRequest, chooseCaptions, isEnglish, type CaptionTrack } from './timedtext';
+
+/** The parts of YouTube's undocumented player API used here. */
+interface Player extends HTMLElement {
+  getVideoData?: () => { video_id?: string; isLive?: boolean };
+  getPlayerResponse?: () => { captions?: { playerCaptionsTracklistRenderer?: { captionTracks?: CaptionTrack[] } } } | null;
+  getOption?: (module: 'captions', option: 'track') => Partial<CaptionTrack> | undefined;
+  setOption?: (module: 'captions', option: 'track', value: object) => void;
+}
 
 const post = (m: Record<string, unknown>): void => window.postMessage({ source: 'hush', ...m }, window.location.origin);
 
+const LOAD_TIMEOUT_MS = 5000;
+let loading: { videoId: string; done: () => void } | null = null;
+
+/** YouTube's saved caption choices, which switching captions would otherwise change. */
+function savedChoices(): () => void {
+  const isChoice = (k: string): boolean => /^yt-player-.*caption/.test(k);
+  const stores = [localStorage, sessionStorage].map((store) => ({ store, entries: Object.entries(store).filter(([k]) => isChoice(k)) as [string, string][] }));
+  return () => {
+    for (const { store, entries } of stores) {
+      for (const k of Object.keys(store)) if (isChoice(k)) store.removeItem(k);
+      for (const [k, v] of entries) store.setItem(k, v);
+    }
+  };
+}
+
+/** Whether the viewer last turned captions off. If not, the player may still be about to turn them on itself. */
+function savedAsOff(): boolean {
+  try {
+    return (JSON.parse(localStorage.getItem('yt-player-caption-persistence') ?? '{}') as { data?: string }).data === 'false';
+  } catch {
+    return false;
+  }
+}
+
+async function loadCaptions(videoId: string, firstTry: boolean): Promise<void> {
+  if (loading) return;
+  const player = [...document.querySelectorAll<Player>('#movie_player, #shorts-player')].find((p) => p.getVideoData?.().video_id === videoId);
+  if (!player?.getOption || !player.setOption || player.classList.contains('ad-showing') || isLive(videoId)) return;
+  const tracks = player.getPlayerResponse?.()?.captions?.playerCaptionsTracklistRenderer?.captionTracks ?? [];
+  const track = chooseCaptions(tracks);
+  if (!track) return post({ type: 'no-captions', videoId });
+  const before = player.getOption('captions', 'track') ?? {};
+  if (isEnglish(before)) return; // already on, so the player is loading the file itself
+
+  if (firstTry && before.languageCode === undefined && !savedAsOff()) return;
+
+  const restoreChoices = savedChoices();
+  const hide = document.createElement('style');
+  hide.textContent = '.ytp-caption-window-container { visibility: hidden !important; }';
+  document.documentElement.append(hide);
+  try {
+    await new Promise<void>((resolve) => {
+      loading = { videoId, done: resolve };
+      setTimeout(resolve, LOAD_TIMEOUT_MS);
+      player.setOption!('captions', 'track', { languageCode: track.languageCode, ...(track.kind ? { kind: track.kind } : {}) });
+    });
+  } finally {
+    loading = null;
+    try {
+      player.setOption('captions', 'track', before);
+      restoreChoices();
+    } finally {
+      // The player draws the line it has just loaded a moment later.
+      setTimeout(() => hide.remove(), 300);
+    }
+  }
+}
+
+window.addEventListener('message', (e: MessageEvent) => {
+  if (e.source !== window || e.data?.source !== 'hush-content' || e.data.type !== 'load-captions') return;
+  loadCaptions(String(e.data.videoId), e.data.firstTry === true).catch(() => {});
+});
+
 /** A live stream's captions arrive in pieces, too late to plan mutes from. */
 function isLive(videoId: string): boolean {
-  const player = document.getElementById('movie_player') as (HTMLElement & { getVideoData?: () => { video_id?: string; isLive?: boolean } }) | null;
-  const data = player?.getVideoData?.();
+  const data = (document.getElementById('movie_player') as Player | null)?.getVideoData?.();
   return data?.video_id === videoId && data.isLive === true;
 }
 
 function handle(url: string, text: string): void {
   const req = captionRequest(url, window.location.href);
-  if (req && text && !isLive(req.videoId)) post({ type: 'timedtext', ...req, text });
+  if (!req || !text) return;
+  if (!isLive(req.videoId)) post({ type: 'timedtext', ...req, text });
+  if (loading?.videoId === req.videoId) loading.done();
 }
 const wanted = (url: string): boolean => captionRequest(url, window.location.href) !== null;
 

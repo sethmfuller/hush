@@ -7,11 +7,24 @@ import type { Cue } from '../prime/ttml';
 import { loadSettings, SETTINGS_KEY } from '../shared/settings';
 import { pageVideoId, parseTimedText } from './timedtext';
 
-const NOTE = 'No English captions loaded for this video. Turn on captions (CC) in the player to mute from those.';
+const NOTE_WAITING = 'No English captions loaded for this video yet.';
+const NOTE_NONE = 'This video has no English captions.';
+const NOTE_FAILED = 'Captions could not be loaded. Turn on English captions (CC) in the player to mute from those.';
+const MAX_TRIES = 3;
+const RETRY_MS = 6000;
+/** A player that has just started reports captions as off until it has applied the viewer's choice. */
+const SETTLE_MS = 3000;
 
 /** Files for recent videos. An ad's captions, or the next video's, can arrive while another video is on the page. */
 let files: { videoId: string; id: string; cues: Cue[] }[] = [];
 let videoId: string | null = null;
+/** Whether Hush is running on this tab. Captions are only switched on if it is. */
+let active = false;
+let tries = 0;
+let lastTry = 0;
+/** When the current video started to play, or went on after an ad. 0 if it is not on yet. */
+let playingSince = 0;
+let note = NOTE_WAITING;
 
 function send(msg: Message): void {
   // Throws once the extension has been reloaded and this copy is orphaned.
@@ -23,12 +36,30 @@ function send(msg: Message): void {
 }
 
 function sendFiles(): void {
-  send({ target: 'background', type: 'subs-note', text: NOTE });
+  send({ target: 'background', type: 'subs-note', text: note });
   for (const f of files) if (f.videoId === videoId) send({ target: 'background', type: 'subs', id: f.id, cues: f.cues });
 }
 
+function setNote(text: string): void {
+  note = text;
+  send({ target: 'background', type: 'subs-note', text });
+}
+
+/** Have the player load the captions if it has not done so because they are off. */
+function requestCaptions(): void {
+  if (!active || Date.now() - playingSince < SETTLE_MS || tries > MAX_TRIES || Date.now() - lastTry < RETRY_MS || files.some((f) => f.videoId === videoId)) return;
+  lastTry = Date.now();
+  if (tries++ === MAX_TRIES) return setNote(NOTE_FAILED);
+  window.postMessage({ source: 'hush-content', type: 'load-captions', videoId, firstTry: tries === 1 }, window.location.origin);
+}
+
 window.addEventListener('message', (e: MessageEvent) => {
-  if (e.source !== window || e.data?.source !== 'hush' || e.data.type !== 'timedtext' || typeof e.data.text !== 'string') return;
+  if (e.source !== window || e.data?.source !== 'hush') return;
+  if (e.data.type === 'no-captions' && e.data.videoId === videoId) {
+    tries = MAX_TRIES + 1;
+    setNote(NOTE_NONE);
+  }
+  if (e.data.type !== 'timedtext' || typeof e.data.text !== 'string') return;
   const file = { videoId: String(e.data.videoId), id: String(e.data.id), cues: [] as Cue[] };
   if (files.some((f) => f.id === file.id)) return;
   try {
@@ -43,7 +74,9 @@ window.addEventListener('message', (e: MessageEvent) => {
 
 // Capture may start after the captions were loaded, so the service worker can ask again.
 chrome.runtime.onMessage.addListener((m: Message) => {
-  if (m.target !== 'content' || m.type !== 'resend') return;
+  if (m.target !== 'content') return;
+  active = m.type === 'resend';
+  if (!active) return;
   sendFiles();
   last = ''; // report the clock even if the video is paused
   tick();
@@ -58,6 +91,8 @@ function tick(): void {
     // YouTube changes videos without loading a new page.
     videoId = id;
     last = '';
+    tries = lastTry = playingSince = 0;
+    note = NOTE_WAITING;
     send({ target: 'background', type: 'subs-reset' });
     sendFiles();
   }
@@ -69,7 +104,11 @@ function tick(): void {
   const state = !usable ? 'none' : v.paused || v.seeking || v.readyState < 3 ? 'paused' : 'playing';
   if (state !== 'playing' && state === last) return; // one message is enough while stopped
   last = state;
-  if (!usable) return send({ target: 'background', type: 'clock-lost' });
+  if (!usable) {
+    playingSince = 0;
+    return send({ target: 'background', type: 'clock-lost' });
+  }
+  if (state === 'playing') playingSince ||= Date.now();
   send({
     target: 'background',
     type: 'clock',
@@ -78,6 +117,7 @@ function tick(): void {
     rate: v.playbackRate,
     paused: state === 'paused',
   });
+  if (state === 'playing') requestCaptions();
 }
 const timer = setInterval(tick, 250);
 for (const ev of ['loadstart', 'play', 'playing', 'pause', 'seeking', 'seeked', 'ratechange', 'waiting']) document.addEventListener(ev, tick, true);

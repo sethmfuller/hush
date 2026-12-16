@@ -90,6 +90,8 @@ async function start(tabId: number, tabTitle: string): Promise<StartResult> {
 }
 
 async function stop(): Promise<void> {
+  const s = await getSession();
+  if (s) chrome.tabs.sendMessage(s.tabId, { target: 'content', type: 'stopped' } satisfies Message).catch(() => {});
   await setSession(null);
   if (await hasOffscreen()) {
     try {
@@ -126,7 +128,10 @@ chrome.tabs.onRemoved.addListener(async (tabId) => {
 
 async function relayFromPage(msg: ToOffscreen, tabId: number | undefined): Promise<void> {
   const s = await getSession();
-  if (s && s.tabId === tabId) await sendToOffscreen(msg, 1).catch(() => {});
+  if (!s || s.tabId !== tabId) return;
+  await sendToOffscreen(msg, 1).catch(() => {});
+  // A page that has just loaded does not know that its tab is being captured.
+  if (msg.type === 'subs-reset') chrome.tabs.sendMessage(s.tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => {});
 }
 
 chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {

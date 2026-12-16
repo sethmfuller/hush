@@ -87,6 +87,21 @@ export function captionRequest(url: string, base: string): { videoId: string; id
   return { videoId, id: [videoId, lang, q.get('kind') ?? '', q.get('name') ?? ''].join('/') };
 }
 
+export interface CaptionTrack {
+  languageCode: string;
+  /** 'asr' for auto-generated captions. */
+  kind?: string;
+  translationLanguage?: unknown;
+}
+
+export const isEnglish = (t: Partial<CaptionTrack>): boolean => /^en\b/i.test(t.languageCode ?? '') && !t.translationLanguage;
+
+/** The English captions to load: written ones before auto-generated ones. */
+export function chooseCaptions(tracks: CaptionTrack[]): CaptionTrack | null {
+  const english = tracks.filter(isEnglish);
+  return english.find((t) => t.kind !== 'asr') ?? english[0] ?? null;
+}
+
 /** The video a page address is for, or null on pages such as the home page. */
 export function pageVideoId(url: string): string | null {
   const u = new URL(url);
