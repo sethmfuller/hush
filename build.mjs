@@ -1,9 +1,40 @@
 // Bundles each entry point to dist/ and copies static files. No framework.
 import { build, context } from 'esbuild';
-import { cp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { createHash } from 'node:crypto';
+import { cp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises';
 
 const OUT = process.env.OUT ?? 'dist';
 const watch = process.argv.includes('--watch');
+
+// The speech model is too big to keep in git. It is downloaded once into .cache/ and checked against its hash.
+// To change models, upload the new file to a release and update all three fields.
+const MODEL = {
+  file: 'vosk-model-small-en-us-0.15.tar.gz',
+  url: process.env.MODEL_URL ?? 'https://github.com/sethmfuller/hush/releases/download/vosk-model-small-en-us-0.15/vosk-model-small-en-us-0.15.tar.gz',
+  sha256: '07fec58158dfb33456d9f903f115a2d2ed21ff22ba33a4d1c9e795009adcbad9',
+};
+const MODEL_CACHE = `.cache/${MODEL.file}`;
+
+const sha256 = (buf) => createHash('sha256').update(buf).digest('hex');
+
+async function ensureModel() {
+  const cached = await readFile(MODEL_CACHE).catch(() => null);
+  if (cached && sha256(cached) === MODEL.sha256) return;
+  console.log(`Downloading ${MODEL.file} (about 40 MB) to .cache/…`);
+  const fail = (why) => new Error(`Could not download the speech model: ${why}. You can download ${MODEL.url} yourself and save it as ${MODEL_CACHE}.`);
+  let res;
+  try {
+    res = await fetch(MODEL.url);
+  } catch (err) {
+    throw fail(err.cause?.message ?? err.message);
+  }
+  if (!res.ok) throw fail(`HTTP ${res.status}`);
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (sha256(buf) !== MODEL.sha256) throw fail(`its SHA-256 is ${sha256(buf)}, expected ${MODEL.sha256}`);
+  await mkdir('.cache', { recursive: true });
+  await writeFile(`${MODEL_CACHE}.tmp`, buf);
+  await rename(`${MODEL_CACHE}.tmp`, MODEL_CACHE);
+}
 
 const entries = {
   'service-worker': 'src/background/service-worker.ts',
@@ -52,7 +83,7 @@ const options = {
   plugins: [voskWorker],
   entryPoints: entries,
   outdir: OUT,
-  define: { __TEST__: process.env.TEST_BUILD ? 'true' : 'false' },
+  define: { __TEST__: process.env.TEST_BUILD ? 'true' : 'false', __MODEL_FILE__: JSON.stringify(MODEL.file) },
   bundle: true,
   format: 'esm',
   target: 'chrome116',
@@ -70,6 +101,7 @@ const contentOptions = {
 
 async function copyStatic() {
   await cp('public', OUT, { recursive: true });
+  await cp(MODEL_CACHE, `${OUT}/${MODEL.file}`);
   await cp('src/offscreen/offscreen.html', `${OUT}/offscreen.html`);
   await cp('src/popup/popup.html', `${OUT}/popup.html`);
   // Apache 2.0 (Vosk) requires its license text to ship with the build.
@@ -81,6 +113,12 @@ async function copyStatic() {
   await writeFile(`${OUT}/manifest.json`, JSON.stringify({ manifest_version: manifest.manifest_version, name: manifest.name, version, ...manifest }, null, 2) + '\n', 'utf8');
 }
 
+try {
+  await ensureModel();
+} catch (err) {
+  console.error(err.message);
+  process.exit(1);
+}
 await rm(OUT, { recursive: true, force: true });
 await mkdir(OUT, { recursive: true });
 await copyStatic();

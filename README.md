@@ -29,7 +29,7 @@ npm install
 npm run build
 ```
 
-Then load the `dist/` folder as in steps 2 and 3 above.
+The first build downloads the speech model (about 40 MB) into `.cache/`. Then load the `dist/` folder as in steps 2 and 3 above.
 
 ## Use
 

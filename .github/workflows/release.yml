@@ -45,6 +45,13 @@ jobs:
             exit 1
           fi
 
+      # The speech model is downloaded by build.mjs, which checks its hash, so an older cache is safe to reuse.
+      - uses: actions/cache@v4
+        with:
+          path: .cache
+          key: speech-model-${{ hashFiles('build.mjs') }}
+          restore-keys: speech-model-
+
       - run: npm ci
       - run: npm run typecheck
       - run: npm run lint
