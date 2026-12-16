@@ -4,7 +4,8 @@ A Chrome extension that mutes words you choose in any tab's audio, such as profa
 
 - **Works on most sites with sound.** Audio plays about 1.5 seconds behind the video, which gives Hush time to hear a word before you do.
 - **No delay on Prime Video and YouTube when subtitles are available.** Hush uses them to find blocked words ahead of time. It also replaces those words with `___` in on-screen captions.
-- **Your own word list.** Add or remove words in the popup, with `*` as a wildcard.
+- **Your own word list.** Add or remove words and phrases in the popup, with `*` as a wildcard.
+- **Spoiler muting.** Behind on a show or a game? Add character names, team names or phrases like "who wins", and Hush mutes them until you switch spoilers off.
 
 Hush is at an early stage and supports English only. Subtitle support relies on undocumented parts of the Prime Video and YouTube players, so a change by Amazon or Google could break it.
 
@@ -37,7 +38,13 @@ The first build downloads the speech model (about 40 MB) into `.cache/`. Then lo
 2. Press **Start**. You can close the popup and muting continues.
 3. To stop, open the popup and press **Stop**, or close the tab.
 
-To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list.
+To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list. An entry can be a phrase of up to six words, such as `oh my gosh`.
+
+### Spoilers
+
+Open **Spoilers** in the popup and add what you don't want to hear yet: a character's name, a team, or a phrase like `who wins` or `final score`. Adding the first one turns spoiler muting on. Uncheck **Mute spoilers** once you've caught up: the list is kept for next time. **Clear list** removes everything.
+
+Spoiler muting works best with subtitles, on Prime Video and YouTube, because subtitles spell out every name. Speech recognition only knows a fixed list of English words, so it may not hear an unusual name. Words are matched as they are written, so a score like `3-1` in subtitles won't match `three one`.
 
 On Prime Video, turn captions on in the player so Hush can use them as a backup. On YouTube you don't need to: if captions are off, Hush switches them on out of sight for a moment to load the subtitle file, then puts your setting back.
 
@@ -68,6 +75,7 @@ On YouTube, subtitles work on videos and Shorts, not live streams. During ads, H
 - Some words will get through, especially over loud music or sound effects.
 - Each mute also covers a little of the speech around the word.
 - Words missing from the subtitles are not muted while Hush is using them.
+- A phrase split across two subtitle lines is not muted.
 - Chrome's own pages (`chrome://`) can't be captured.
 
 ## How it works
