@@ -1,9 +1,0 @@
-  [console.error] Failed to load resource: the server responded with a status of 404 (Not Found)
-info {"ua":"Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36","webgpu":{"vendor":"apple","arch":"metal-3","desc":""},"isolated":true,"cores":6}
-== chrome-speech: loading…
-  loaded {"engine":"chrome-speech","loadMs":20006,"chromeNote":"available=downloadable install=TIMEOUT-20s"}
-  clean FAILED Error: page.evaluate: Error: no results. error=language-not-supported 
-    at runChrome (http://localhost:8766/bench.js:35469:29)
-    at async Object.run (http://localhost:8766/bench.js:35515:156)
-    at async <anonymous>:388:23
-done

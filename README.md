@@ -52,7 +52,6 @@ Hush captures the tab's audio, delays it, and passes an undelayed copy to [Vosk]
 | `src/prime/` | Prime Video subtitles and captions |
 | `src/popup/` | Toolbar popup |
 | `src/shared/` | Settings, messages and the built-in word list |
-| `spike/` | Benchmark used to choose the recognizer |
 
 [CLAUDE.md](CLAUDE.md) covers the architecture in more detail.
 

@@ -65,6 +65,6 @@ Most timing bugs come from mixing these:
 
 ## Other
 
-- `spike/` is the finished recognizer benchmark that led to choosing Vosk (`spike/results/table.md`). It has its own `package.json`, but imports `src/muter/match.ts` and `src/shared/blocked-words.ts`.
+- Vosk was chosen in a benchmark against Whisper tiny and Moonshine tiny: it had the lowest median latency (about 0.3 s, against 0.8 s or more) at similar accuracy. The benchmark code is in git history at `d895a14`, under `spike/`.
 - `README.md` is for users and new contributors; keep architecture detail in this file. Prime Video support has been tested on the live site.
 - Tuning results (Chromium, synthetic speech over music, 1.5 s delay): all six test words were fully muted at 10 dB, five of six at 0 dB. Each live mute is about 1.3 s wide; less delay or padding trims that but risks leaks.

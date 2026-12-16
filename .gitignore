@@ -1,18 +1,12 @@
 # Dependencies
 node_modules/
-spike/node_modules/
 
 # Build output
 dist/
-spike/dist/
 
 # Test/tool caches
 .vitest-cache/
 *.tsbuildinfo
-
-# Spike: downloaded models and the throwaway Chrome profile
-spike/models/
-spike/.profile/
 
 # OS / editor
 .DS_Store
