@@ -30,7 +30,25 @@ npm run build
 
 To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list.
 
-On Prime Video, turn captions on in the player. Hush uses them when it can't load a matching subtitle file. If neither works, it falls back to speech recognition with the delay.
+On Prime Video, turn captions on in the player so Hush can use them as a backup.
+
+## How Hush chooses a muting method
+
+Hush tries these methods in order and switches automatically. The popup shows whether it is using subtitles or the audio delay.
+
+1. **Subtitle file.** The most accurate method, because Hush knows the words and their timing in advance. There is no audio delay.
+2. **On-screen captions.** Used when no subtitle file loads or the file doesn't match the speech. Captions must be turned on in the player. There is no audio delay.
+3. **Speech recognition.** Used when neither of the above is available or matches the speech. Hush listens for blocked words and plays the audio about 1.5 seconds late so it has time to mute them.
+
+The first two methods need support for each streaming service. Speech recognition doesn't depend on the site.
+
+| Service | Subtitle file | On-screen captions | Speech recognition |
+| --- | :---: | :---: | :---: |
+| Prime Video | Yes | Yes | Yes |
+| YouTube | No | No | Should work, not tested |
+| Netflix, Disney+, Hulu, Max and others | No | No | Should work, not tested |
+
+Prime Video support covers primevideo.com and the Amazon sites for the US, UK, Canada, Australia, Germany, France, Italy, Spain, India and Japan. Subtitles must be in English.
 
 ## Limitations
 
