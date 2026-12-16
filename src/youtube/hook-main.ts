@@ -2,6 +2,7 @@
 // content.ts. It cannot load them itself: YouTube answers with an empty file unless the request
 // carries a token that only the player has. So when content.ts asks for captions that are not on,
 // it switches them on, unseen, until the player has loaded the file.
+import { pageData } from '../shared/page-message';
 import { captionRequest, chooseCaptions, isEnglish, type CaptionTrack } from './timedtext';
 
 /** The parts of YouTube's undocumented player API used here. */
@@ -72,14 +73,15 @@ async function loadCaptions(videoId: string, firstTry: boolean): Promise<void> {
   }
 }
 
-window.addEventListener('message', (e: MessageEvent) => {
-  if (e.source !== window || e.data?.source !== 'hush-content' || e.data.type !== 'load-captions') return;
-  loadCaptions(String(e.data.videoId), e.data.firstTry === true).catch(() => {});
+window.addEventListener('message', (e: MessageEvent<unknown>) => {
+  const d = pageData(e, 'hush-content');
+  if (!d || d.type !== 'load-captions') return;
+  loadCaptions(String(d.videoId), d.firstTry === true).catch(() => {});
 });
 
 /** A live stream's captions arrive in pieces, too late to plan mutes from. */
 function isLive(videoId: string): boolean {
-  const data = (document.getElementById('movie_player') as Player | null)?.getVideoData?.();
+  const data = document.querySelector<Player>('#movie_player')?.getVideoData?.();
   return data?.video_id === videoId && data.isLive === true;
 }
 

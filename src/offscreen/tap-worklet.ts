@@ -30,4 +30,4 @@ class Tap extends AudioWorkletProcessor {
     return true;
   }
 }
-registerProcessor('tap', Tap as unknown as new () => AudioWorkletProcessor);
+registerProcessor('tap', Tap);

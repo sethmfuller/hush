@@ -1,12 +1,12 @@
-import { createModel } from 'vosk-browser';
+import { createModel, type KaldiRecognizer, type Model } from 'vosk-browser';
 import type { RecEvent, Recognizer } from './types';
 
 export const VOSK_RATE = 16000;
 
 export class VoskRecognizer implements Recognizer {
   readonly name = 'vosk-small-en-us';
-  private model: any;
-  private rec: any;
+  private model: Model | null = null;
+  private rec: KaldiRecognizer | null = null;
   private cb: (e: RecEvent) => void = () => {};
   /** Capture-clock time of Vosk's stream time 0. */
   private t0: number | null = null;
@@ -14,16 +14,21 @@ export class VoskRecognizer implements Recognizer {
   constructor(private modelUrl: string) {}
 
   async init(): Promise<void> {
-    this.model = await createModel(this.modelUrl);
-    this.rec = new this.model.KaldiRecognizer(VOSK_RATE);
-    this.rec.setWords(true);
-    this.rec.on('result', (m: any) => {
+    const model = await createModel(this.modelUrl);
+    const rec = new model.KaldiRecognizer(VOSK_RATE);
+    this.model = model;
+    this.rec = rec;
+    rec.setWords(true);
+    rec.on('result', (m) => {
+      if (m.event !== 'result') return;
       const t0 = this.t0 ?? 0;
-      const words = (m.result.result ?? []).map((x: any) => ({ text: x.word, start: x.start + t0, end: x.end + t0 }));
+      // Typed as always present, but Vosk leaves it out when it heard nothing.
+      const words = (m.result.result ?? []).map((x) => ({ text: x.word, start: x.start + t0, end: x.end + t0 }));
       if (words.length) this.cb({ kind: 'final', words });
     });
-    this.rec.on('partialresult', (m: any) => {
-      const text: string = m.result.partial;
+    rec.on('partialresult', (m) => {
+      if (m.event !== 'partialresult') return;
+      const text = m.result.partial;
       if (text) this.cb({ kind: 'partial', words: text.split(/\s+/).filter(Boolean).map((w) => ({ text: w })) });
     });
   }

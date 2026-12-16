@@ -10,14 +10,15 @@ Hush is a Chrome MV3 extension (TypeScript, no framework) that captures a tab's 
 npm run build        # bundle to dist/ (load this folder unpacked in chrome://extensions)
 npm run watch        # rebuilds TS only; public/ and *.html are copied once, so rerun build after editing them
 npm run typecheck    # covers src/ and test/; esbuild does not type-check
+npm run lint         # ESLint with typescript-eslint's type-checked rules
 npm test             # vitest run
 npx vitest run test/match.test.ts          # one file
 npx vitest run -t "part of a test name"    # one test
 ```
 
-There is no linter. Build env vars: `OUT=<dir>` changes the output folder (it is deleted first); `TEST_BUILD=1` sets `__TEST__`, which exposes a start/stop toggle as `__onClick` on the service worker and adds debug logging.
+Build env vars: `OUT=<dir>` changes the output folder (it is deleted first); `TEST_BUILD=1` sets `__TEST__`, which exposes a start/stop toggle as `__onClick` on the service worker and adds debug logging.
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `package.json`, fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out. Dependabot (`.github/dependabot.yml`) opens weekly update PRs for actions and npm packages, except `vosk-browser`.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, lint, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `package.json`, fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out. Dependabot (`.github/dependabot.yml`) opens weekly update PRs for actions and npm packages, except `vosk-browser`.
 
 The version lives only in `package.json`: `public/manifest.json` must not set one, and `build.mjs` adds it to `dist/manifest.json`. Bump it with `npm version <x.y.z> --no-git-tag-version` so `package-lock.json` follows.
 
@@ -60,6 +61,7 @@ Most timing bugs come from mixing these:
 - Logic in `src/muter/`, `resample.ts`, `src/prime/{captions,tracks,ttml}.ts` and `src/youtube/timedtext.ts` is pure (no browser APIs) and unit-tested. Keep browser wiring in the entry points. There are no automated tests for the wiring.
 - `src/shared/blocked-words.ts` is the only place that lists the built-in words. Tests use harmless stand-ins; do not write real blocked words elsewhere. A list edited in the popup overrides this file, so edits to it may seem to have no effect until **Reset to defaults**.
 - New settings go in `Settings` and `DEFAULTS` (`src/shared/settings.ts`); stored values are merged over the defaults. The timing settings have no UI.
+- Data from `window.postMessage` can come from any script on the page: read it through `pageData` (`src/shared/page-message.ts`), which gives every field as `unknown`.
 - Both `hook-main.ts` files must never break the page: they swallow their own errors and only read responses. Prime's endpoint and caption class names are undocumented and may change.
 
 ## Build gotchas

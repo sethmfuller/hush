@@ -105,7 +105,7 @@ function reportStartedMutes(now: number): void {
   }
   const pos = subtitlesActive() ? mediaPosition(clock, now) : null;
   if (pos === null) return;
-  for (const _ of startedMutes.update(mediaWindows, pos - sync.estimate.offset)) emit({ target: 'popup', type: 'muted' });
+  startedMutes.update(mediaWindows, pos - sync.estimate.offset).forEach(() => emit({ target: 'popup', type: 'muted' }));
 }
 
 /** Compare recognized speech with the subtitle text to confirm or correct their timing. */

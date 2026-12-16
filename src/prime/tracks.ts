@@ -8,7 +8,7 @@ export interface SubTrack {
 const LANG_KEYS = ['languageCode', 'language', 'locale', 'languageTag'];
 const NAME_KEYS = ['displayName', 'name', 'label', 'trackName'];
 const pick = (o: Record<string, unknown>, keys: string[]): string => {
-  for (const k of keys) if (typeof o[k] === 'string' && o[k]) return o[k] as string;
+  for (const k of keys) if (typeof o[k] === 'string' && o[k]) return o[k];
   return '';
 };
 
