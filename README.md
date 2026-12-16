@@ -45,8 +45,10 @@ The first two methods need support for each streaming service. Speech recognitio
 | Service | Subtitle file | On-screen captions | Speech recognition |
 | --- | :---: | :---: | :---: |
 | Prime Video | Yes | Yes | Yes |
-| YouTube | Yes | No | Should work, not tested |
+| YouTube | Yes | N/A* | Should work, not tested |
 | Netflix, Disney+, Hulu, Max and others | No | No | Should work, not tested |
+
+\* YouTube's on-screen captions come from the same subtitle file, so they wouldn't work as a backup. Hush still replaces blocked words in them with `___`.
 
 Prime Video support covers primevideo.com and the Amazon sites for the US, UK, Canada, Australia, Germany, France, Italy, Spain, India and Japan. Subtitles must be in English.
 
