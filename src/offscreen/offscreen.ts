@@ -63,9 +63,12 @@ function refreshDelay(): void {
   if (!ctx || !delay) return;
   const want = subtitlesActive() ? 0 : settings.delaySec;
   if (want === currentDelay) return;
+  const now = ctx.currentTime;
+  // A longer delay plays the last moments again, without the mutes they had. Silence the repeat.
+  const repeat = want - currentDelay;
+  windows = repeat > 0 ? [{ from: now, to: now + repeat, reported: true }] : []; // the others were planned for the old delay
   currentDelay = want;
-  windows = []; // planned for the old delay
-  delay.delayTime.setValueAtTime(want, ctx.currentTime);
+  delay.delayTime.setValueAtTime(want, now);
 }
 
 function reportSubs(): void {
@@ -351,6 +354,16 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
       break;
     case 'clock':
       onClock(msg);
+      break;
+    case 'clock-lost':
+      clock = null;
+      planSubtitles(false);
+      break;
+    case 'subs-reset':
+      sync.clear();
+      clock = null;
+      startedMutes.clear();
+      planSubtitles(true);
       break;
     case 'hello':
       emit({ target: 'popup', type: 'snapshot', snapshot });

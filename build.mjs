@@ -65,7 +65,7 @@ const contentOptions = {
   ...options,
   plugins: [],
   format: 'iife',
-  entryPoints: { 'prime-hook': 'src/prime/hook-main.ts', 'prime-content': 'src/prime/content.ts' },
+  entryPoints: { 'prime-hook': 'src/prime/hook-main.ts', 'prime-content': 'src/prime/content.ts', 'youtube-hook': 'src/youtube/hook-main.ts', 'youtube-content': 'src/youtube/content.ts' },
 };
 
 async function copyStatic() {

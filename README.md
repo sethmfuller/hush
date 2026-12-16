@@ -3,10 +3,10 @@
 A Chrome extension that mutes words you choose in any tab's audio, such as profanity in a video. Speech is recognized on your computer, so audio never leaves it.
 
 - **Works on most sites with sound.** Audio plays about 1.5 seconds behind the video, which gives Hush time to hear a word before you do.
-- **No delay on Prime Video when subtitles are available.** Hush uses them to find blocked words ahead of time. It also replaces those words with `___` in on-screen captions.
+- **No delay on Prime Video and YouTube when subtitles are available.** Hush uses them to find blocked words ahead of time. It also replaces those words with `___` in on-screen captions.
 - **Your own word list.** Add or remove words in the popup, with `*` as a wildcard.
 
-Hush is at an early stage and supports English only. Prime Video support has been tested on the live site, but it relies on undocumented parts of the player, so a change by Amazon could break it.
+Hush is at an early stage and supports English only. Subtitle support relies on undocumented parts of the Prime Video and YouTube players, so a change by Amazon or Google could break it.
 
 ## Install
 
@@ -30,7 +30,7 @@ npm run build
 
 To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list.
 
-On Prime Video, turn captions on in the player so Hush can use them as a backup.
+On Prime Video, turn captions on in the player so Hush can use them as a backup. On YouTube, turn on English captions (CC) for each video, because the player only loads the subtitle file then. You can turn them off again once the popup says **Using subtitles**.
 
 ## How Hush chooses a muting method
 
@@ -45,16 +45,18 @@ The first two methods need support for each streaming service. Speech recognitio
 | Service | Subtitle file | On-screen captions | Speech recognition |
 | --- | :---: | :---: | :---: |
 | Prime Video | Yes | Yes | Yes |
-| YouTube | No | No | Should work, not tested |
+| YouTube | Yes, with captions turned on | No | Should work, not tested |
 | Netflix, Disney+, Hulu, Max and others | No | No | Should work, not tested |
 
 Prime Video support covers primevideo.com and the Amazon sites for the US, UK, Canada, Australia, Germany, France, Italy, Spain, India and Japan. Subtitles must be in English.
+
+On YouTube, subtitles work on videos and Shorts, not live streams. During ads, Hush switches to speech recognition. Words that the captions already censor, such as `[ __ ]` or `f***`, are always muted, even if they aren't on your list.
 
 ## Limitations
 
 - Some words will get through, especially over loud music or sound effects.
 - Each mute also covers a little of the speech around the word.
-- On Prime Video, words missing from the subtitles are not muted while Hush is using them.
+- Words missing from the subtitles are not muted while Hush is using them.
 - Chrome's own pages (`chrome://`) can't be captured.
 
 ## How it works
@@ -68,6 +70,7 @@ Hush captures the tab's audio, delays it, and passes an undelayed copy to [Vosk]
 | `src/recognizer/` | Speech recognition |
 | `src/muter/` | Word matching and mute timing |
 | `src/prime/` | Prime Video subtitles and captions |
+| `src/youtube/` | YouTube captions |
 | `src/popup/` | Toolbar popup |
 | `src/shared/` | Settings, messages and the built-in word list |
 

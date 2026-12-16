@@ -3,6 +3,8 @@ export interface Cue {
   begin: number;
   end: number;
   text: string;
+  /** When each word of `text` (split at spaces) starts, if the file says so. Otherwise it is estimated. */
+  starts?: number[];
 }
 
 interface TimeBase {

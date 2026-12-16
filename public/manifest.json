@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Hush",
   "version": "0.4.1",
-  "description": "Mutes blocked words in tab audio using on-device speech recognition, and subtitle timing on Prime Video.",
+  "description": "Mutes blocked words in tab audio using on-device speech recognition, and subtitle timing on Prime Video and YouTube.",
   "minimum_chrome_version": "116",
   "permissions": [
     "tabCapture",
@@ -69,6 +69,17 @@
       "js": [
         "prime-content.js"
       ],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["youtube-hook.js"],
+      "run_at": "document_start",
+      "world": "MAIN"
+    },
+    {
+      "matches": ["https://www.youtube.com/*"],
+      "js": ["youtube-content.js"],
       "run_at": "document_start"
     }
   ]

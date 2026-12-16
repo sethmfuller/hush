@@ -9,6 +9,12 @@ export interface MediaWindow {
   to: number;
 }
 
+/** Stands for a word the captions censor. It is always muted, since the real word is unknown. */
+export const MASKED = '[__]';
+const MASKED_LETTERS = 5;
+const letterCount = (raw: string): number => (raw.includes(MASKED) ? MASKED_LETTERS : raw.replace(/[^\p{L}\p{N}]/gu, '').length);
+const wordOf = (raw: string): string => (raw.includes(MASKED) ? MASKED : normalizeToken(raw));
+
 const PAUSE: Record<string, number> = { ',': 2, ';': 3, ':': 3, '.': 4, '!': 4, '?': 4, '…': 4, '—': 3, '-': 0 };
 
 /** Slowest speech assumed, in seconds per weight unit (normal speech is about 0.06). */
@@ -31,7 +37,7 @@ function tokens(text: string): Tok[] {
     .split(/\s+/)
     .filter(Boolean)
     .map((raw) => {
-      const letters = raw.replace(/[^\p{L}\p{N}]/gu, '').length;
+      const letters = letterCount(raw);
       const last = raw.slice(-1);
       return { raw, weight: Math.max(2, letters) + 1 + (PAUSE[last] ?? 0) };
     });
@@ -43,8 +49,18 @@ export interface WordTime {
   end: number;
 }
 
-/** Spread the cue's duration over its words in proportion to their weights. */
+/** Longest a word is assumed to last when the next one starts much later. */
+const maxWordSec = (raw: string): number => Math.max(0.4, letterCount(raw) * MAX_SEC_PER_UNIT);
+
+/** Use the file's word times, or spread the cue's duration over its words in proportion to their weights. */
 export function estimateWordTimes(cue: Cue): WordTime[] {
+  const { starts } = cue;
+  if (starts) {
+    return cue.text.split(' ').map((raw, i) => {
+      const start = starts[i]!;
+      return { word: wordOf(raw), start, end: Math.min(Math.max(starts[i + 1] ?? cue.end, start + 0.1), start + maxWordSec(raw)) };
+    });
+  }
   const toks = tokens(cue.text);
   const total = toks.reduce((s, t) => s + t.weight, 0);
   if (!total) return [];
@@ -55,9 +71,9 @@ export function estimateWordTimes(cue: Cue): WordTime[] {
     const start = cue.begin + (acc / total) * dur;
     acc += t.weight;
     // The pause weight belongs after the word, so the spoken part is shorter than its slot.
-    const letters = Math.max(2, t.raw.replace(/[^\p{L}\p{N}]/gu, '').length);
+    const letters = Math.max(2, letterCount(t.raw));
     const end = start + (t.weight / total) * dur * Math.min(1, letters / t.weight + 0.15);
-    return { word: normalizeToken(t.raw), start, end };
+    return { word: wordOf(t.raw), start, end };
   });
 }
 
@@ -68,7 +84,11 @@ export function estimateWordTimes(cue: Cue): WordTime[] {
 export function blockedWindows(cue: Cue, isBlocked: (w: string) => boolean, marginSec: number, slackSec = 0.25): MediaWindow[] {
   const out: MediaWindow[] = [];
   for (const w of estimateWordTimes(cue)) {
-    if (!w.word || !isBlocked(w.word)) continue;
+    if (!w.word || (w.word !== MASKED && !isBlocked(w.word))) continue;
+    if (cue.starts) {
+      out.push({ word: w.word, from: w.start - marginSec, to: w.end + marginSec });
+      continue;
+    }
     // On-screen time usually outlasts the speech, so real words run ahead of the estimate,
     // more so late in the line. Start earlier in proportion.
     const early = LINGER_FRACTION * (w.start - cue.begin);

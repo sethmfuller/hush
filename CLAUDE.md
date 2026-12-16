@@ -2,7 +2,7 @@
 
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-Hush is a Chrome MV3 extension (TypeScript, no framework) that captures a tab's audio, recognizes speech on-device, and mutes blocklisted words. On Prime Video it uses the subtitle file to schedule mutes ahead of time instead.
+Hush is a Chrome MV3 extension (TypeScript, no framework) that captures a tab's audio, recognizes speech on-device, and mutes blocklisted words. On Prime Video and YouTube it uses the subtitle file to schedule mutes ahead of time instead.
 
 ## Commands
 
@@ -17,7 +17,7 @@ npx vitest run -t "part of a test name"    # one test
 
 There is no linter. Build env vars: `OUT=<dir>` changes the output folder (it is deleted first); `TEST_BUILD=1` sets `__TEST__`, which exposes a start/stop toggle as `__onClick` on the service worker and adds debug logging.
 
-After reloading the extension, also reload any Prime Video tab, because its old content scripts are orphaned.
+After reloading the extension, also reload any Prime Video or YouTube tab, because its old content scripts are orphaned.
 
 ## Architecture
 
@@ -29,6 +29,7 @@ Each context is a separate bundle. Messages are typed in `src/shared/messages.ts
 - **Offscreen document** (`src/offscreen/offscreen.ts`): the audio graph, recognizer and all mute scheduling. It cannot use `chrome.storage`; the service worker passes settings in with `start` and relays later changes. It also keeps the `Snapshot` (status, mute count) that the popup requests with `hello`.
 - **Popup** (`src/popup/`): opens from the toolbar icon, with start/stop, the subtitles/delay indicator, a count of muted words and a collapsed word-list editor. It is the only UI page; it receives `target: 'popup'` messages and writes settings straight to storage. Chrome closes it on any focus loss, so it must rebuild its view each time it opens and save every edit at once. Closing it does not end the session.
 - **Prime Video scripts** (`src/prime/`): `hook-main.ts` runs in the page's MAIN world and wraps `fetch`/XHR to find subtitles. It has no extension APIs, so it passes data by `window.postMessage` to `content.ts` (isolated world), which sends cues and the video clock to the service worker, which relays them to offscreen only if they come from the captured tab.
+- **YouTube scripts** (`src/youtube/`): the same split. The hook can only read caption files the player loads itself (`/api/timedtext`), because direct requests get an empty file without the player's `pot` token, so CC must be turned on once per video. Ads share the main `<video>` and load their own caption files: files are matched to the page's video ID, and `content.ts` sends `clock-lost` while the player has `ad-showing`, which switches to live mode. Page navigation is in-place, so a new video ID sends `subs-reset`. There is no on-screen caption fallback.
 
 Audio graph: the stream goes through DelayNode then GainNode to the output. It is also tapped undelayed by an AudioWorklet, resampled to 16 kHz and fed to the `Recognizer`.
 
@@ -37,9 +38,9 @@ Audio graph: the stream goes through DelayNode then GainNode to the output. It i
 `subtitlesActive()` in `offscreen.ts` picks the mode. Subtitles are always tried first and there is no setting to turn them off; live is the fallback:
 
 - **Live**: audio is delayed (`delaySec`). Recognizer words go through `WordMatcher` then `planMuteWindow`. Vosk partial results have no timestamps, so their windows are estimated from measured latency; final results are timed.
-- **Subtitles**: no delay. `subtitles.ts` estimates word positions within cues, and `mediaclock.ts` maps them to audio time. The recognizer keeps running, but only so `SubtitleSync` (`calibrate.ts`) can compare speech with cue text, correct the offset, choose between several loaded files, and fall back to on-screen captions (`caption` messages from `content.ts`), then to live mode, when they do not match.
+- **Subtitles**: no delay. `subtitles.ts` estimates word positions within cues (YouTube's auto-generated captions give real ones, in `Cue.starts`) and always mutes words the captions censor (`MASKED`), and `mediaclock.ts` maps them to audio time. The recognizer keeps running, but only so `SubtitleSync` (`calibrate.ts`) can compare speech with cue text, correct the offset, choose between several loaded files, and fall back to on-screen captions (`caption` messages from `content.ts`), then to live mode, when they do not match.
 
-Both modes produce `MuteWindow`s, which `automation.ts` turns into gain events. Automation is cancelled and rebuilt from the full window list on each change.
+Both modes produce `MuteWindow`s, which `automation.ts` turns into gain events. Automation is cancelled and rebuilt from the full window list on each change. Lengthening the delay replays audio already heard, so `refreshDelay` mutes the repeat.
 
 ### Time bases
 
@@ -52,10 +53,10 @@ Most timing bugs come from mixing these:
 
 ## Conventions
 
-- Logic in `src/muter/`, `resample.ts`, and `src/prime/{captions,tracks,ttml}.ts` is pure (no browser APIs) and unit-tested. Keep browser wiring in the entry points. There are no automated tests for the wiring.
+- Logic in `src/muter/`, `resample.ts`, `src/prime/{captions,tracks,ttml}.ts` and `src/youtube/timedtext.ts` is pure (no browser APIs) and unit-tested. Keep browser wiring in the entry points. There are no automated tests for the wiring.
 - `src/shared/blocked-words.ts` is the only place that lists the built-in words. Tests use harmless stand-ins; do not write real blocked words elsewhere. A list edited in the popup overrides this file, so edits to it may seem to have no effect until **Reset to defaults**.
 - New settings go in `Settings` and `DEFAULTS` (`src/shared/settings.ts`); stored values are merged over the defaults. The timing settings have no UI.
-- `hook-main.ts` must never break the page: it swallows its own errors and only reads responses. Prime's endpoint and caption class names are undocumented and may change.
+- Both `hook-main.ts` files must never break the page: they swallow their own errors and only read responses. Prime's endpoint and caption class names are undocumented and may change.
 
 ## Build gotchas
 
@@ -66,5 +67,5 @@ Most timing bugs come from mixing these:
 ## Other
 
 - Vosk was chosen in a benchmark against Whisper tiny and Moonshine tiny: it had the lowest median latency (about 0.3 s, against 0.8 s or more) at similar accuracy. The benchmark code is in git history at `d895a14`, under `spike/`.
-- `README.md` is for users and new contributors; keep architecture detail in this file. Prime Video support has been tested on the live site.
+- `README.md` is for users and new contributors; keep architecture detail in this file. Prime Video support has been tested on the live site. YouTube has been tested on the live player with substitute caption files only: YouTube sends automated browsers empty ones.
 - Tuning results (Chromium, synthetic speech over music, 1.5 s delay): all six test words were fully muted at 10 dB, five of six at 0 dB. Each live mute is about 1.3 s wide; less delay or padding trims that but risks leaks.

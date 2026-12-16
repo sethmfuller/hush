@@ -1,12 +1,14 @@
 import type { Settings } from './settings';
 import type { Cue } from '../prime/ttml';
 
-/** Sent by the Prime Video content script, relayed to the offscreen document for the captured tab. */
+/** Sent by the Prime Video and YouTube content scripts, relayed to the offscreen document for the captured tab. */
 type SubtitlePayload =
   | { type: 'subs'; id: string; cues: Cue[] }
   | { type: 'caption'; text: string; mediaTime: number } // new text in the on-screen captions
   | { type: 'subs-note'; text: string }
-  | { type: 'clock'; mediaTime: number; epochMs: number; rate: number; paused: boolean };
+  | { type: 'clock'; mediaTime: number; epochMs: number; rate: number; paused: boolean }
+  | { type: 'clock-lost' } // what is playing is not the video the subtitles are for, such as an ad
+  | { type: 'subs-reset' }; // the page moved on to another video
 
 // Messages passed over chrome.runtime between the service worker,
 // the offscreen document and the UI. `target` routes them.
