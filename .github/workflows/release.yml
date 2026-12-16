@@ -1,7 +1,7 @@
 name: Release
 
-# Run manually from the Actions tab. The version comes from public/manifest.json,
-# so bump it there (and merge) before releasing. Creates tag v<version> on the
+# Run manually from the Actions tab. The version comes from package.json, so bump
+# it with `npm version <x.y.z> --no-git-tag-version` (and merge) before releasing. Creates tag v<version> on the
 # chosen branch and a GitHub release with the packed extension attached.
 on:
   workflow_dispatch:
@@ -36,12 +36,12 @@ jobs:
       - name: Read version
         id: version
         run: |
-          version=$(node -p "require('./public/manifest.json').version")
+          version=$(node -p "require('./package.json').version")
           tag="v$version"
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           if git ls-remote --exit-code --tags origin "refs/tags/$tag" >/dev/null; then
-            echo "::error::Tag $tag already exists. Bump \"version\" in public/manifest.json first."
+            echo "::error::Tag $tag already exists. Bump \"version\" in package.json first."
             exit 1
           fi
 

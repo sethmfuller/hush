@@ -1,7 +1,6 @@
 {
   "manifest_version": 3,
   "name": "Hush",
-  "version": "0.4.1",
   "description": "Mutes blocked words in tab audio using on-device speech recognition, and subtitle timing on Prime Video and YouTube.",
   "minimum_chrome_version": "116",
   "permissions": [
