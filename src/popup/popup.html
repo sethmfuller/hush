@@ -44,31 +44,35 @@
   #count { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; }
 
 
-  #words { margin-top: 10px; border-radius: 8px; background: var(--card); }
-  #words summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; cursor: pointer; list-style: none; }
-  #words summary:hover { background: #1f323a; }
-  #words summary::before { content: ''; flex: none; width: 6px; height: 6px; margin: 0 2px 0 1px; border: solid var(--dim); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .15s; }
-  #words[open] summary::before { transform: rotate(45deg); }
-  #words summary span:first-child { flex: 1; }
-  #wordCount { color: var(--dim); }
+  .list { margin-top: 10px; border-radius: 8px; background: var(--card); }
+  .list summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; cursor: pointer; list-style: none; }
+  .list summary:hover { background: #1f323a; }
+  .list summary::before { content: ''; flex: none; width: 6px; height: 6px; margin: 0 2px 0 1px; border: solid var(--dim); border-width: 0 1.6px 1.6px 0; transform: rotate(-45deg); transition: transform .15s; }
+  .list[open] summary::before { transform: rotate(45deg); }
+  .list summary span:first-child { flex: 1; }
+  .count { color: var(--dim); }
+  .count.on { color: var(--teal); font-weight: 600; }
   .editor { padding: 4px 12px 11px; }
-  #addWord { display: flex; gap: 8px; }
-  #newWord { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid #3a505a; border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
-  #newWord::placeholder { color: var(--dim); }
-  #addWord button { padding: 6px 12px; border-radius: 6px; background: #2b414b; font-weight: 600; }
-  #addWord button:hover { background: #35505c; }
-  #wordNote { margin: 6px 0 8px; color: var(--dim); font-size: 12px; }
-  #wordNote.warn { color: var(--warn); }
-  #wordList { max-height: 168px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
-  #wordList li { display: flex; align-items: center; padding-left: 2px; }
-  #wordList li + li { border-top: 1px solid var(--line); }
-  #wordList li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  #wordList button { flex: none; width: 28px; height: 26px; color: var(--dim); font-size: 16px; line-height: 1; }
-  #wordList button:hover { color: var(--mute); }
-  #wordList :focus-visible { outline-offset: -2px; }
-  #resetWords { margin-top: 8px; padding: 0; color: var(--teal); font-size: 12px; font-weight: 600; }
-  #resetWords:hover { text-decoration: underline; }
-  #resetWords.confirm { color: var(--warn); }
+  .switch { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; font-weight: 600; cursor: pointer; }
+  .switch input { width: 15px; height: 15px; margin: 0; accent-color: var(--teal); }
+  .about { margin: 0 0 9px; color: var(--dim); font-size: 12px; }
+  .add { display: flex; gap: 8px; }
+  .add input { flex: 1; min-width: 0; padding: 6px 9px; border: 1px solid #3a505a; border-radius: 6px; background: var(--bg); color: var(--text); font: inherit; }
+  .add input::placeholder { color: var(--dim); }
+  .add button { padding: 6px 12px; border-radius: 6px; background: #2b414b; font-weight: 600; }
+  .add button:hover { background: #35505c; }
+  .note { margin: 6px 0 8px; color: var(--dim); font-size: 12px; }
+  .note.warn { color: var(--warn); }
+  .items { max-height: 168px; margin: 0; padding: 0; overflow-y: auto; list-style: none; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .items li { display: flex; align-items: center; padding-left: 2px; }
+  .items li + li { border-top: 1px solid var(--line); }
+  .items li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .items button { flex: none; width: 28px; height: 26px; color: var(--dim); font-size: 16px; line-height: 1; }
+  .items button:hover { color: var(--mute); }
+  .items :focus-visible { outline-offset: -2px; }
+  .reset { margin-top: 8px; padding: 0; color: var(--teal); font-size: 12px; font-weight: 600; }
+  .reset:hover { text-decoration: underline; }
+  .reset.confirm { color: var(--warn); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -94,16 +98,31 @@
   </div>
 </section>
 
-<details id="words">
-  <summary><span>Edit blocked words</span><span id="wordCount"></span></summary>
+<details class="list" id="words">
+  <summary><span>Edit blocked words</span><span class="count"></span></summary>
   <div class="editor">
-    <form id="addWord">
-      <input id="newWord" type="text" placeholder="Add a word" aria-label="Add a word" aria-describedby="wordNote" autocomplete="off" autocapitalize="off" spellcheck="false" />
+    <form class="add">
+      <input type="text" placeholder="Add a word or phrase" aria-label="Add a blocked word or phrase" autocomplete="off" autocapitalize="off" spellcheck="false" />
       <button>Add</button>
     </form>
-    <div id="wordNote" role="status"></div>
-    <ul id="wordList" aria-label="Blocked words"></ul>
-    <button id="resetWords" type="button">Reset to defaults</button>
+    <div class="note" role="status"></div>
+    <ul class="items" aria-label="Blocked words"></ul>
+    <button class="reset" type="button"></button>
+  </div>
+</details>
+
+<details class="list" id="spoilers">
+  <summary><span>Spoilers</span><span class="count"></span></summary>
+  <div class="editor">
+    <label class="switch"><input type="checkbox" id="spoilersOn" /> Mute spoilers</label>
+    <p class="about">Mute names, teams or phrases like "who wins" until you catch up. Works best with subtitles on Prime Video and YouTube: speech recognition may not know a name.</p>
+    <form class="add">
+      <input type="text" placeholder="Add a name or phrase" aria-label="Add a spoiler" autocomplete="off" autocapitalize="off" spellcheck="false" />
+      <button>Add</button>
+    </form>
+    <div class="note" role="status"></div>
+    <ul class="items" aria-label="Spoilers"></ul>
+    <button class="reset" type="button"></button>
   </div>
 </details>
 <script type="module" src="popup.js"></script>

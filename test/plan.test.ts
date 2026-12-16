@@ -9,6 +9,10 @@ describe('wordDurationEstimate', () => {
     expect(wordDurationEstimate('darn')).toBeCloseTo(0.38, 5);
     expect(wordDurationEstimate('x'.repeat(50))).toBe(0.8);
   });
+  it('adds up the words of a phrase', () => {
+    expect(wordDurationEstimate('darn darn')).toBeCloseTo(0.76, 5);
+    expect(wordDurationEstimate('')).toBe(0.25);
+  });
 });
 
 describe('planMuteWindow, timed words', () => {

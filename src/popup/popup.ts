@@ -4,7 +4,7 @@ import { showMode } from '../shared/mode';
 import { watchSession, type Session } from '../shared/session';
 import { DEFAULT_WORDS } from '../shared/blocked-words';
 import { SETTINGS_KEY, loadSettings, saveSettings, type Settings } from '../shared/settings';
-import { parseNewWords } from '../muter/match';
+import { MAX_PHRASE_WORDS, parseNewWords } from '../muter/match';
 
 // Chrome closes the popup whenever it loses focus, so it holds no state of its own:
 // each time it opens it reads the session and asks the offscreen document for a snapshot.
@@ -108,92 +108,160 @@ $('toggle').addEventListener('click', () => {
 });
 $('switchTab').addEventListener('click', () => void start());
 
-// ---- word list ----
+// ---- word lists ----
 // Every change is saved at once, because the popup can close at any moment.
 
-let words: string[] = [];
-
-const WORD_HINT = 'Use * for any letters: word* also matches longer words.';
-
-function note(text = WORD_HINT, warn = false): void {
-  $('wordNote').textContent = text;
-  $('wordNote').classList.toggle('warn', warn);
+interface ListOptions {
+  key: 'words' | 'spoilerWords';
+  /** What "Reset" restores: the built-in words, or nothing for a list that starts empty. */
+  defaults: string[];
+  resetLabel: string;
+  resetConfirm: string;
+  hint: string;
+  /** More settings to save along with added entries, in the same write, and what to tell the user. */
+  onAdd?: (before: Settings) => { patch: Partial<Settings>; note: string } | null;
 }
 
-function armReset(armed: boolean): void {
-  $('resetWords').classList.toggle('confirm', armed);
-  $('resetWords').textContent = armed ? 'Discard your changes? Click again to reset' : 'Reset to defaults';
+interface ListEditor {
+  render: (s: Settings) => void;
+  note: (text?: string, warn?: boolean) => void;
 }
 
-function renderWords(next: string[]): void {
-  if (next.join('\n') !== words.join('\n')) {
-    words = next;
-    $('wordList').replaceChildren(
-      ...words.map((word) => {
-        const li = document.createElement('li');
-        const text = document.createElement('span');
-        text.textContent = word;
-        const remove = document.createElement('button');
-        remove.type = 'button';
-        remove.textContent = '×';
-        remove.title = 'Remove';
-        remove.setAttribute('aria-label', `Remove ${word}`);
-        remove.addEventListener('click', () => removeWord(word));
-        li.append(text, remove);
-        return li;
-      }),
-    );
+function listEditor(root: HTMLElement, o: ListOptions): ListEditor {
+  const q = <T extends HTMLElement>(sel: string): T => root.querySelector(sel) as T;
+  const list = q<HTMLUListElement>('.items');
+  const field = q<HTMLInputElement>('.add input');
+  const reset = q<HTMLButtonElement>('.reset');
+  const noteEl = q('.note');
+  const noteId = `${root.id}-note`;
+  noteEl.id = noteId;
+  field.setAttribute('aria-describedby', noteId);
+  let entries: string[] = [];
+  let settings: Settings | null = null;
+
+  function note(text = o.hint, warn = false): void {
+    noteEl.textContent = text;
+    noteEl.classList.toggle('warn', warn);
   }
-  $('wordCount').textContent = String(words.length);
-  $('wordList').hidden = words.length === 0;
-  $('resetWords').hidden = words.join('\n') === DEFAULT_WORDS.join('\n');
-  armReset(false);
+
+  function armReset(armed: boolean): void {
+    reset.classList.toggle('confirm', armed);
+    reset.textContent = armed ? o.resetConfirm : o.resetLabel;
+  }
+
+  function show(next: string[]): void {
+    if (next.join('\n') !== entries.join('\n')) {
+      entries = next;
+      list.replaceChildren(
+        ...entries.map((entry) => {
+          const li = document.createElement('li');
+          const text = document.createElement('span');
+          text.textContent = entry;
+          const remove = document.createElement('button');
+          remove.type = 'button';
+          remove.textContent = '×';
+          remove.title = 'Remove';
+          remove.setAttribute('aria-label', `Remove ${entry}`);
+          remove.addEventListener('click', () => removeEntry(entry));
+          li.append(text, remove);
+          return li;
+        }),
+      );
+    }
+    list.hidden = entries.length === 0;
+    reset.hidden = entries.join('\n') === o.defaults.join('\n');
+    armReset(false);
+  }
+
+  // One write per change: saveSettings reads before it writes, so two at once could lose one.
+  function save(next: string[], extra: Partial<Settings> = {}): void {
+    show(next);
+    void saveSettings({ ...extra, [o.key]: next }).catch(() => note('Could not save. Try again.', true));
+  }
+
+  function removeEntry(entry: string): void {
+    const index = entries.indexOf(entry);
+    const scroll = list.scrollTop;
+    save(entries.filter((e) => e !== entry));
+    note(`Removed ${entry}`);
+    // The list was rebuilt, so put the scroll position and keyboard focus back.
+    list.scrollTop = scroll;
+    const buttons = list.querySelectorAll('button');
+    (buttons[Math.min(index, buttons.length - 1)] ?? field).focus({ preventScroll: true });
+  }
+
+  q('.add').addEventListener('submit', (e) => {
+    e.preventDefault();
+    const typed = parseNewWords(field.value);
+    if (!typed) return note(`Words or phrases of up to ${MAX_PHRASE_WORDS} words, using letters, numbers, ' and *. Separate several with commas.`, true);
+    if (typed.length === 0) return;
+    const existing = new Set(entries);
+    const added = typed.filter((w) => !existing.has(w));
+    field.value = '';
+    if (added.length === 0) return note('Already on the list');
+    const extra = settings && o.onAdd ? o.onAdd(settings) : null;
+    save([...added, ...entries], extra?.patch); // newest first, so the new entry is visible
+    list.scrollTop = 0;
+    note(`Added ${added.join(', ')}${extra ? `. ${extra.note}` : ''}`);
+  });
+
+  reset.addEventListener('click', () => {
+    if (!reset.classList.contains('confirm')) return armReset(true);
+    save(o.defaults);
+    note(o.defaults.length ? 'Back to the default words' : 'List cleared');
+    field.focus();
+  });
+  reset.addEventListener('blur', () => armReset(false));
+
+  note();
+  return {
+    render: (s) => {
+      settings = s;
+      show(s[o.key]);
+    },
+    note,
+  };
 }
 
-function setWords(next: string[]): void {
-  renderWords(next);
-  void saveSettings({ words: next }).catch(() => note('Could not save. Try again.', true));
-}
+const wordsBox = $('words');
+const spoilersBox = $('spoilers');
+const spoilersOn = $<HTMLInputElement>('spoilersOn');
 
-function removeWord(word: string): void {
-  const index = words.indexOf(word);
-  const scroll = $('wordList').scrollTop;
-  setWords(words.filter((w) => w !== word));
-  note(`Removed ${word}`);
-  // The list was rebuilt, so put the scroll position and keyboard focus back.
-  $('wordList').scrollTop = scroll;
-  const buttons = $('wordList').querySelectorAll('button');
-  (buttons[Math.min(index, buttons.length - 1)] ?? $('newWord')).focus({ preventScroll: true });
-}
-
-$('addWord').addEventListener('submit', (e) => {
-  e.preventDefault();
-  const field = $<HTMLInputElement>('newWord');
-  const typed = parseNewWords(field.value);
-  if (!typed) return note('Single words only, using letters, numbers, \' and *. Separate several with commas.', true);
-  if (typed.length === 0) return;
-  const existing = new Set(words.map((w) => w.toLowerCase()));
-  const added = typed.filter((w) => !existing.has(w));
-  field.value = '';
-  if (added.length === 0) return note('Already on the list');
-  setWords([...added, ...words]); // newest first, so the new word is visible
-  $('wordList').scrollTop = 0;
-  note(`Added ${added.join(', ')}`);
+const wordEditor = listEditor(wordsBox, {
+  key: 'words',
+  defaults: DEFAULT_WORDS,
+  resetLabel: 'Reset to defaults',
+  resetConfirm: 'Discard your changes? Click again to reset',
+  hint: 'Use * for any letters: word* also matches longer words.',
 });
 
-$('resetWords').addEventListener('click', () => {
-  if (!$('resetWords').classList.contains('confirm')) return armReset(true);
-  setWords(DEFAULT_WORDS);
-  note('Back to the default words');
-  $('newWord').focus();
+const spoilerEditor = listEditor(spoilersBox, {
+  key: 'spoilerWords',
+  defaults: [],
+  resetLabel: 'Clear list',
+  resetConfirm: 'Remove every spoiler? Click again to clear',
+  hint: 'Separate several with commas.',
+  // Adding a spoiler means you want it muted, so switch spoilers on if they were off.
+  onAdd: (before) => (before.spoilersOn ? null : { patch: { spoilersOn: true }, note: 'Spoiler muting is now on.' }),
 });
-$('resetWords').addEventListener('blur', () => armReset(false));
 
-const showSettings = (s: Settings): void => renderWords(s.words);
+spoilersOn.addEventListener('change', () => {
+  void saveSettings({ spoilersOn: spoilersOn.checked }).catch(() => spoilerEditor.note('Could not save. Try again.', true));
+});
+
+function showSettings(s: Settings): void {
+  wordEditor.render(s);
+  spoilerEditor.render(s);
+  wordsBox.querySelector('.count')!.textContent = String(s.words.length);
+  const count = spoilersBox.querySelector('.count')!;
+  count.textContent = s.spoilersOn ? `On${s.spoilerWords.length ? ` · ${s.spoilerWords.length}` : ''}` : 'Off';
+  count.classList.toggle('on', s.spoilersOn);
+  spoilersOn.checked = s.spoilersOn;
+}
+
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area === 'local' && changes[SETTINGS_KEY]) void loadSettings().then(showSettings);
 });
-note();
 void loadSettings().then(showSettings);
 
 [tab] = await chrome.tabs.query({ active: true, currentWindow: true });

@@ -50,6 +50,22 @@ describe('blockedWindows', () => {
       expect(blockedWindows({ begin: 0, end: 3, text }, blocked, 0.2)).toHaveLength(1);
     }
   });
+  it('mutes a phrase as one window from its first word to its last', () => {
+    const cue = { begin: 10, end: 14, text: 'And the winner is the Red Team, at last' };
+    const [w, ...rest] = blockedWindows(cue, compileBlocklist(['red team', 'winner is']), 0.2);
+    expect(rest).toHaveLength(1);
+    expect(w!.word).toBe('winner is');
+    expect(rest[0]!.word).toBe('red team');
+    const times = estimateWordTimes(cue);
+    const red = times.findIndex((t) => t.word === 'red');
+    expect(rest[0]!.to).toBeGreaterThan(times[red + 1]!.end - 0.01);
+  });
+  it('uses real word times for phrases when the file has them', () => {
+    const cue = { begin: 0, end: 3, text: 'who wins it', starts: [0, 0.5, 1] };
+    const [w] = blockedWindows(cue, compileBlocklist(['who wins']), 0.1);
+    expect(w!.from).toBeCloseTo(-0.1, 6);
+    expect(w!.to).toBeCloseTo(1.0, 6); // "wins" is capped at 0.4 s, then the margin
+  });
   it('flattens a list of cues', () => {
     const cues = [{ begin: 0, end: 2, text: 'heck' }, { begin: 3, end: 4, text: 'fine' }, { begin: 5, end: 6, text: 'darned' }];
     expect(buildMediaWindows(cues, blocked, 0.1).map((w) => w.word)).toEqual(['heck', 'darned']);

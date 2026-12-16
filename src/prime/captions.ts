@@ -1,14 +1,23 @@
 // Blanks out blocked words in on-screen caption text. Pure.
+import { findBlocked, type Blocklist } from '../muter/match';
 import type { Cue } from './ttml';
 
-type IsBlocked = (word: string) => boolean;
 const WORD = /[\p{L}\p{N}][\p{L}\p{N}'’*]*/gu;
 
 const BLANK = '___';
 
-/** Text with each blocked word replaced by a blank. */
-export function cleanCaption(text: string, isBlocked: IsBlocked): string {
-  return text.replace(WORD, (w) => (isBlocked(w) ? BLANK : w));
+/** Text with each blocked word or phrase replaced by a blank. */
+export function cleanCaption(text: string, list: Blocklist): string {
+  const words = [...text.matchAll(WORD)];
+  let out = '';
+  let at = 0;
+  for (const { first, last } of findBlocked(words.map((m) => m[0]), list)) {
+    const from = words[first]!.index;
+    const lastWord = words[last]!;
+    out += text.slice(at, from) + BLANK;
+    at = lastWord.index + lastWord[0].length;
+  }
+  return out + text.slice(at);
 }
 
 const flat = (t: string): string => (t.toLowerCase().match(WORD) ?? []).join(' ');

@@ -1,5 +1,5 @@
 // Where a blocked word falls inside a subtitle cue. Pure.
-import { normalizeToken } from './match';
+import { findBlocked, normalizeToken, type Blocklist } from './match';
 import type { Cue } from '../prime/ttml';
 
 export interface MediaWindow {
@@ -81,10 +81,18 @@ export function estimateWordTimes(cue: Cue): WordTime[] {
  * Windows to mute for blocked words in one cue. The position inside the cue is only an
  * estimate, so each window is widened by `marginSec` and kept near the cue's own span.
  */
-export function blockedWindows(cue: Cue, isBlocked: (w: string) => boolean, marginSec: number, slackSec = 0.25): MediaWindow[] {
+export function blockedWindows(cue: Cue, list: Blocklist, marginSec: number, slackSec = 0.25): MediaWindow[] {
+  const times = estimateWordTimes(cue);
+  // A phrase is muted as one span, from its first word to its last.
+  const spans: WordTime[] = findBlocked(times.map((t) => t.word), list).map(({ first, last }) => ({
+    word: times.slice(first, last + 1).map((t) => t.word).filter(Boolean).join(' '),
+    start: times[first]!.start,
+    end: times[last]!.end,
+  }));
+  spans.push(...times.filter((t) => t.word === MASKED));
+  spans.sort((a, b) => a.start - b.start);
   const out: MediaWindow[] = [];
-  for (const w of estimateWordTimes(cue)) {
-    if (!w.word || (w.word !== MASKED && !isBlocked(w.word))) continue;
+  for (const w of spans) {
     if (cue.starts) {
       out.push({ word: w.word, from: w.start - marginSec, to: w.end + marginSec });
       continue;
@@ -99,6 +107,6 @@ export function blockedWindows(cue: Cue, isBlocked: (w: string) => boolean, marg
   return out;
 }
 
-export function buildMediaWindows(cues: Cue[], isBlocked: (w: string) => boolean, marginSec: number): MediaWindow[] {
-  return cues.flatMap((c) => blockedWindows(c, isBlocked, marginSec));
+export function buildMediaWindows(cues: Cue[], list: Blocklist, marginSec: number): MediaWindow[] {
+  return cues.flatMap((c) => blockedWindows(c, list, marginSec));
 }

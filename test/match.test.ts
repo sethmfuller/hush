@@ -1,16 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { compileBlocklist, normalizeToken, parseNewWords, WordMatcher } from '../src/muter/match';
+import { compileBlocklist, findBlocked, normalizeToken, parseNewWords, WordMatcher } from '../src/muter/match';
 
 describe('parseNewWords', () => {
   it('splits on commas, trims, lowercases, dedupes', () => {
     expect(parseNewWords(' Darn, heck ,,darn, Frick*')).toEqual(['darn', 'heck', 'frick*']);
     expect(parseNewWords('  ')).toEqual([]);
+    expect(parseNewWords(' ?! ')).toEqual([]);
   });
   it('accepts curly apostrophes', () => {
     expect(parseNewWords('dang\u2019s')).toEqual(["dang's"]);
   });
-  it('rejects entries that could never match, or match everything', () => {
-    for (const t of ['darn it', 'da-rn', 'heck, oh no', '*', "'"]) expect(parseNewWords(t)).toBeNull();
+  it('accepts phrases and tidies their spacing', () => {
+    expect(parseNewWords('Who  Wins, darn it')).toEqual(['who wins', 'darn it']);
+    expect(parseNewWords('"Who wins?" (red team)')).toEqual(['who wins red team']);
+  });
+  it('rejects entries that could never match, match everything or are too long', () => {
+    for (const t of ['da-rn', 'heck, oh n!o', '*', "'", 'who *', 'a b c d e f g']) expect(parseNewWords(t)).toBeNull();
   });
 });
 
@@ -44,6 +49,27 @@ describe('compileBlocklist', () => {
     expect(compileBlocklist(['', '  '])('anything')).toBe(false);
     expect(blocked('')).toBe(false);
     expect(blocked('...')).toBe(false);
+  });
+});
+
+describe('findBlocked', () => {
+  const list = compileBlocklist(['darn', 'who wins', 'the final sc*', 'wins']);
+  const find = (text: string) => findBlocked(text.split(' '), list);
+
+  it('finds single words and phrases by word index', () => {
+    expect(find('so who wins this')).toEqual([{ first: 1, last: 2 }]);
+    expect(find('darn , the final score')).toEqual([{ first: 0, last: 0 }, { first: 2, last: 4 }]);
+  });
+  it('prefers a phrase over a single word inside it, and falls back to the word', () => {
+    expect(find('who wins')).toEqual([{ first: 0, last: 1 }]);
+    expect(find('she wins')).toEqual([{ first: 1, last: 1 }]);
+  });
+  it('matches phrases across punctuation and case', () => {
+    expect(findBlocked(['Who', '—', 'WINS?'], list)).toEqual([{ first: 0, last: 2 }]);
+  });
+  it('needs the whole phrase', () => {
+    expect(find('who won')).toEqual([]);
+    expect(find('the final')).toEqual([]);
   });
 });
 
@@ -98,9 +124,19 @@ describe('WordMatcher', () => {
     expect(out).toEqual([{ text: 'heck', start: 2, end: 2.3 }]);
   });
 
-  it('applies a new blocklist via setPredicate', () => {
+  it('applies a new blocklist via setList', () => {
     const m = mk();
-    m.setPredicate(compileBlocklist(['dang']));
+    m.setList(compileBlocklist(['dang']));
     expect(m.process(w('darn', 'dang')).map((x) => x.text)).toEqual(['dang']);
+  });
+
+  it('reports a phrase once, as one entry spanning its words', () => {
+    const m = new WordMatcher(compileBlocklist(['who wins']));
+    expect(m.process(w('so', 'who'))).toEqual([]);
+    expect(m.process(w('so', 'who', 'wins'))).toEqual([{ text: 'who wins' }]);
+    expect(m.process(w('so', 'who', 'wins', 'now'))).toEqual([]);
+    const timed = new WordMatcher(compileBlocklist(['who wins']));
+    const words = [{ text: 'who', start: 1, end: 1.2 }, { text: 'wins', start: 1.3, end: 1.6 }];
+    expect(timed.process(words)).toEqual([{ text: 'who wins', start: 1, end: 1.6 }]);
   });
 });

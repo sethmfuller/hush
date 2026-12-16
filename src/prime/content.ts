@@ -2,8 +2,8 @@
 // reports the video's clock, so the audio engine can schedule mutes ahead of time.
 import type { Message } from '../shared/messages';
 import { pageData } from '../shared/page-message';
-import { compileBlocklist } from '../muter/match';
-import { loadSettings, SETTINGS_KEY } from '../shared/settings';
+import { compileBlocklist, type Blocklist } from '../muter/match';
+import { loadSettings, mutedEntries, SETTINGS_KEY } from '../shared/settings';
 import { addedText, cleanCaption, isCurrentCue } from './captions';
 import { parseTtml, type Cue } from './ttml';
 
@@ -88,7 +88,7 @@ for (const ev of ['play', 'playing', 'pause', 'seeking', 'seeked', 'ratechange',
 // The class name is not documented by Amazon, so text that matches the current subtitle
 // line is also treated as a caption. Observer callbacks run before the browser paints.
 const CAPTION = '[class*="atvwebplayersdk-captions"]';
-let isBlocked: ((word: string) => boolean) | null = null;
+let isBlocked: Blocklist | null = null;
 
 function cleanNode(node: Text): void {
   if (!isBlocked) return;
@@ -142,7 +142,7 @@ for (const ev of ['loadeddata', 'seeked', 'playing']) document.addEventListener(
 // Captions are always cleaned, even when the tab is not captured.
 async function applyCaptionSettings(): Promise<void> {
   const s = await loadSettings();
-  isBlocked = compileBlocklist(s.words);
+  isBlocked = compileBlocklist(mutedEntries(s));
   cleanTree(document);
 }
 void applyCaptionSettings();

@@ -19,9 +19,10 @@ export interface PlanConfig {
 
 export const DEFAULT_PLAN: Omit<PlanConfig, 'delaySec' | 'padSec'> = { latencyMinSec: 0.2, latencyMaxSec: 0.9 };
 
-/** Rough spoken length of a word, from its letter count. */
+/** Rough spoken length of a word, or of a phrase's words added up, from their letter counts. */
 export function wordDurationEstimate(text: string): number {
-  return Math.min(0.8, Math.max(0.25, 0.12 + 0.065 * text.length));
+  const words = text.split(' ').filter(Boolean);
+  return words.reduce((sum, w) => sum + Math.min(0.8, Math.max(0.25, 0.12 + 0.065 * w.length)), 0) || 0.25;
 }
 
 export interface PlannedWindow extends MuteWindow {
