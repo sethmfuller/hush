@@ -74,6 +74,11 @@ async function copyStatic() {
   await cp('src/popup/popup.html', `${OUT}/popup.html`);
   // Apache 2.0 (Vosk) requires its license text to ship with the build.
   for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.txt']) await cp(f, `${OUT}/${f}`);
+  // package.json holds the only version number; bump it with `npm version`.
+  const { version } = JSON.parse(await readFile('package.json', 'utf8'));
+  const manifest = JSON.parse(await readFile('public/manifest.json', 'utf8'));
+  if (manifest.version) throw new Error('public/manifest.json must not set "version"; it comes from package.json');
+  await writeFile(`${OUT}/manifest.json`, JSON.stringify({ manifest_version: manifest.manifest_version, name: manifest.name, version, ...manifest }, null, 2) + '\n', 'utf8');
 }
 
 await rm(OUT, { recursive: true, force: true });

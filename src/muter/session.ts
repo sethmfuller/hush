@@ -1,0 +1,79 @@
+// Decisions the offscreen document makes during a session, kept free of browser APIs. Pure.
+import type { Snapshot, SubsStatus, ToPopup } from '../shared/messages';
+import type { OffsetEstimate, SyncState } from './calibrate';
+import type { MuteWindow } from './plan';
+
+/** Subtitle mode needs a video clock and a subtitle source that has not been ruled out. */
+export const subtitlesActive = (hasClock: boolean, state: SyncState): boolean => hasClock && (state === 'assumed' || state === 'locked');
+
+/** The audio delay each mode needs: none with subtitles, `delaySec` for live recognition. */
+export const wantedDelay = (subtitles: boolean, delaySec: number): number => (subtitles ? 0 : delaySec);
+
+export interface DelayChange {
+  delaySec: number;
+  /** Replaces the live windows, which were planned for the old delay. */
+  windows: MuteWindow[];
+}
+
+/**
+ * Switch the delay from `current` to `want` at GainNode time `now`, or null if it is unchanged.
+ * Lengthening the delay plays the last `want - current` seconds again, without the mutes they had,
+ * so that stretch is muted.
+ */
+export function planDelayChange(current: number, want: number, now: number): DelayChange | null {
+  if (want === current) return null;
+  const repeat = want - current;
+  return { delaySec: want, windows: repeat > 0 ? [{ from: now, to: now + repeat }] : [] };
+}
+
+/** A window covers GainNode time `now`. */
+export const isMutingAt = (windows: MuteWindow[], now: number): boolean => windows.some((w) => w.from <= now && now <= w.to);
+
+export interface SubsInfo {
+  state: SyncState;
+  /** The lines come from the on-screen captions, not a file. */
+  fromScreen: boolean;
+  /** Why no subtitles were found, from the content script. */
+  note: string;
+  hasClock: boolean;
+  cueCount: number;
+  wordCount: number;
+  estimate: OffsetEstimate;
+}
+
+/** The popup's subtitle indicator. */
+export function subsStatus(info: SubsInfo, delaySec: number): SubsStatus {
+  const e = info.estimate;
+  const off = `${e.offset >= 0 ? '+' : ''}${e.offset.toFixed(2)} s`;
+  const n = `${info.cueCount} lines, ${info.wordCount} blocked words`;
+  const name = info.fromScreen ? 'On-screen caption text' : 'Subtitle file';
+  const text =
+    info.state === 'none'
+      ? info.note || 'No subtitles found on this page.'
+      : info.state === 'failed'
+        ? `${name} does not match the audio.`
+        : !info.hasClock
+          ? `${name}: ${n}. Waiting for the video to play.`
+          : info.state === 'locked'
+            ? `${name}: ${n}. Sync confirmed, offset ${off} (${e.matches} matches).`
+            : `${name}: ${n}. Checking sync (${e.matches} of 3 lines matched).`;
+  return { mode: subtitlesActive(info.hasClock, info.state) ? 'subtitles' : 'delay', delaySec, text };
+}
+
+export const emptySnapshot = (): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0 });
+
+/** The snapshot after `msg` was sent to the popup, so a popup that opens later can catch up. */
+export function applyToSnapshot(s: Snapshot, msg: ToPopup): Snapshot {
+  switch (msg.type) {
+    case 'status':
+      return { ...s, status: msg.text };
+    case 'subs-status':
+      return { ...s, subs: { mode: msg.mode, delaySec: msg.delaySec, text: msg.text } };
+    case 'error':
+      return { ...s, problem: msg.message };
+    case 'muted':
+      return { ...s, muteCount: s.muteCount + 1 };
+    default:
+      return s;
+  }
+}

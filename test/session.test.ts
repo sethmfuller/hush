@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import { applyToSnapshot, emptySnapshot, isMutingAt, planDelayChange, subsStatus, subtitlesActive, wantedDelay, type SubsInfo } from '../src/muter/session';
+
+describe('subtitlesActive', () => {
+  it('needs a clock and a subtitle source that has not failed', () => {
+    expect(subtitlesActive(true, 'assumed')).toBe(true);
+    expect(subtitlesActive(true, 'locked')).toBe(true);
+    expect(subtitlesActive(true, 'none')).toBe(false);
+    expect(subtitlesActive(true, 'failed')).toBe(false);
+    expect(subtitlesActive(false, 'locked')).toBe(false);
+  });
+});
+
+describe('wantedDelay', () => {
+  it('uses no delay with subtitles and the setting otherwise', () => {
+    expect(wantedDelay(true, 1.5)).toBe(0);
+    expect(wantedDelay(false, 1.5)).toBe(1.5);
+  });
+});
+
+describe('planDelayChange', () => {
+  it('does nothing when the delay is unchanged', () => {
+    expect(planDelayChange(1.5, 1.5, 10)).toBeNull();
+  });
+  it('mutes the replayed stretch when the delay grows', () => {
+    expect(planDelayChange(0, 1.5, 10)).toEqual({ delaySec: 1.5, windows: [{ from: 10, to: 11.5 }] });
+  });
+  it('drops the old windows when the delay shrinks', () => {
+    expect(planDelayChange(1.5, 0, 10)).toEqual({ delaySec: 0, windows: [] });
+  });
+});
+
+describe('isMutingAt', () => {
+  const w = [{ from: 10, to: 11 }];
+  it('is true inside a window, edges included', () => {
+    expect(isMutingAt(w, 10)).toBe(true);
+    expect(isMutingAt(w, 10.5)).toBe(true);
+    expect(isMutingAt(w, 11)).toBe(true);
+  });
+  it('is false outside every window', () => {
+    expect(isMutingAt(w, 9.9)).toBe(false);
+    expect(isMutingAt([], 10)).toBe(false);
+  });
+});
+
+describe('subsStatus', () => {
+  const base: SubsInfo = {
+    state: 'assumed', fromScreen: false, note: '', hasClock: true, cueCount: 120, wordCount: 3,
+    estimate: { offset: 0.25, matches: 1, locked: false },
+  };
+  it('reports when nothing was found, preferring the content script note', () => {
+    expect(subsStatus({ ...base, state: 'none' }, 1.5)).toEqual({ mode: 'delay', delaySec: 1.5, text: 'No subtitles found on this page.' });
+    expect(subsStatus({ ...base, state: 'none', note: 'Captions are off.' }, 1.5).text).toBe('Captions are off.');
+  });
+  it('names the source when it does not match', () => {
+    expect(subsStatus({ ...base, state: 'failed' }, 1.5).text).toBe('Subtitle file does not match the audio.');
+    expect(subsStatus({ ...base, state: 'failed', fromScreen: true }, 1.5).text).toBe('On-screen caption text does not match the audio.');
+  });
+  it('waits for the video clock', () => {
+    const st = subsStatus({ ...base, hasClock: false }, 1.5);
+    expect(st.mode).toBe('delay');
+    expect(st.text).toBe('Subtitle file: 120 lines, 3 blocked words. Waiting for the video to play.');
+  });
+  it('shows sync progress, then the confirmed offset', () => {
+    expect(subsStatus(base, 0)).toEqual({ mode: 'subtitles', delaySec: 0, text: 'Subtitle file: 120 lines, 3 blocked words. Checking sync (1 of 3 lines matched).' });
+    const locked = subsStatus({ ...base, state: 'locked', estimate: { offset: -0.5, matches: 4, locked: true } }, 0);
+    expect(locked.text).toBe('Subtitle file: 120 lines, 3 blocked words. Sync confirmed, offset -0.50 s (4 matches).');
+  });
+});
+
+describe('applyToSnapshot', () => {
+  it('keeps the latest status, subtitle status and error, and counts mutes', () => {
+    let s = emptySnapshot();
+    s = applyToSnapshot(s, { target: 'popup', type: 'status', text: 'Listening' });
+    s = applyToSnapshot(s, { target: 'popup', type: 'subs-status', mode: 'delay', delaySec: 1.5, text: 'none' });
+    s = applyToSnapshot(s, { target: 'popup', type: 'muted' });
+    s = applyToSnapshot(s, { target: 'popup', type: 'muted' });
+    s = applyToSnapshot(s, { target: 'popup', type: 'error', message: 'oops' });
+    expect(s).toEqual({ status: 'Listening', subs: { mode: 'delay', delaySec: 1.5, text: 'none' }, problem: 'oops', muteCount: 2 });
+  });
+  it('ignores level updates and does not change the old snapshot', () => {
+    const s = emptySnapshot();
+    expect(applyToSnapshot(s, { target: 'popup', type: 'level', outPeak: 0.5, zeroRunMs: 0, ctxState: 'running', muting: false })).toBe(s);
+    applyToSnapshot(s, { target: 'popup', type: 'muted' });
+    expect(s.muteCount).toBe(0);
+  });
+});

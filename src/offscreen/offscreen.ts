@@ -1,10 +1,11 @@
-import type { Message, Snapshot, ToPopup } from '../shared/messages';
+import type { Message, ToPopup } from '../shared/messages';
 import { DEFAULTS, type Settings } from '../shared/settings';
 import { compileBlocklist, WordMatcher } from '../muter/match';
 import { DEFAULT_PLAN, planMuteWindow, type MuteWindow } from '../muter/plan';
 import { buildGainAutomation } from '../muter/automation';
 import { SubtitleSync } from '../muter/calibrate';
-import { planFromMedia, toCtxSample, type ClockSample } from '../muter/mediaclock';
+import { ctxToMedia, mediaPosition, planFromMedia, toCtxSample, type ClockSample } from '../muter/mediaclock';
+import { applyToSnapshot, emptySnapshot, isMutingAt, planDelayChange, subsStatus, subtitlesActive as subsActive, wantedDelay } from '../muter/session';
 import { StartedMutes } from '../muter/started';
 import { buildMediaWindows, type MediaWindow } from '../muter/subtitles';
 import { cueFromCaption } from '../prime/captions';
@@ -33,7 +34,6 @@ let timer: number | undefined;
 let zeroRunMs = 0;
 
 // Kept here because the popup comes and goes during a session.
-const emptySnapshot = (): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0 });
 let snapshot = emptySnapshot();
 
 let settings: Settings = DEFAULTS;
@@ -56,41 +56,27 @@ let subsNote = '';
 let lastSubsStatus = '';
 let currentDelay = 0;
 
-const subtitlesActive = (): boolean => clock !== null && (sync.state === 'assumed' || sync.state === 'locked');
-const mediaNow = (): number | null => (ctx && clock && !clock.paused ? clock.mediaTime + (ctx.currentTime - clock.ctxTime) * clock.rate : null);
+const subtitlesActive = (): boolean => subsActive(clock !== null, sync.state);
 
 function refreshDelay(): void {
   if (!ctx || !delay) return;
-  const want = subtitlesActive() ? 0 : settings.delaySec;
-  if (want === currentDelay) return;
   const now = ctx.currentTime;
-  // A longer delay plays the last moments again, without the mutes they had. Silence the repeat.
-  const repeat = want - currentDelay;
-  windows = repeat > 0 ? [{ from: now, to: now + repeat, reported: true }] : []; // the others were planned for the old delay
-  currentDelay = want;
-  delay.delayTime.setValueAtTime(want, now);
+  const change = planDelayChange(currentDelay, wantedDelay(subtitlesActive(), settings.delaySec), now);
+  if (!change) return;
+  windows = change.windows.map((w) => ({ ...w, reported: true })); // muting a replay is not a muted word
+  currentDelay = change.delaySec;
+  delay.delayTime.setValueAtTime(currentDelay, now);
 }
 
 function reportSubs(): void {
-  const e = sync.estimate;
-  const off = `${e.offset >= 0 ? '+' : ''}${e.offset.toFixed(2)} s`;
-  const n = `${sync.cues.length} lines, ${mediaWindows.length} blocked words`;
-  const name = sync.fromScreen ? 'On-screen caption text' : 'Subtitle file';
-  const text =
-    sync.state === 'none'
-      ? subsNote || 'No subtitles found on this page.'
-      : sync.state === 'failed'
-        ? `${name} does not match the audio.`
-        : !clock
-          ? `${name}: ${n}. Waiting for the video to play.`
-          : sync.state === 'locked'
-            ? `${name}: ${n}. Sync confirmed, offset ${off} (${e.matches} matches).`
-            : `${name}: ${n}. Checking sync (${e.matches} of 3 lines matched).`;
-  const mode = subtitlesActive() ? 'subtitles' : 'delay';
-  const key = `${mode} ${currentDelay} ${text}`;
+  const st = subsStatus(
+    { state: sync.state, fromScreen: sync.fromScreen, note: subsNote, hasClock: clock !== null, cueCount: sync.cues.length, wordCount: mediaWindows.length, estimate: sync.estimate },
+    currentDelay,
+  );
+  const key = `${st.mode} ${st.delaySec} ${st.text}`;
   if (key === lastSubsStatus) return;
   lastSubsStatus = key;
-  emit({ target: 'popup', type: 'subs-status', mode, delaySec: currentDelay, text });
+  emit({ target: 'popup', type: 'subs-status', ...st });
 }
 
 /** Re-plan from the current cues, word list, clock and offset. Cheap enough to run on every clock sample. */
@@ -117,7 +103,7 @@ function reportStartedMutes(now: number): void {
     emit({ target: 'popup', type: 'muted' });
     w.reported = true;
   }
-  const pos = subtitlesActive() ? mediaNow() : null;
+  const pos = subtitlesActive() ? mediaPosition(clock, now) : null;
   if (pos === null) return;
   for (const _ of startedMutes.update(mediaWindows, pos - sync.estimate.offset)) emit({ target: 'popup', type: 'muted' });
 }
@@ -127,29 +113,12 @@ function checkSync(words: { text: string; start?: number }[]): void {
   const c = clock;
   if (!c || c.paused || sync.state === 'none') return;
   const cuesBefore = sync.cues;
-  sync.hear(words.filter((w) => w.start !== undefined).map((w) => ({ text: w.text, start: c.mediaTime + (w.start! - c.ctxTime) * c.rate })));
+  sync.hear(words.filter((w) => w.start !== undefined).map((w) => ({ text: w.text, start: ctxToMedia(w.start!, c) })));
   planSubtitles(sync.cues !== cuesBefore);
 }
 
-function remember(msg: ToPopup): void {
-  switch (msg.type) {
-    case 'status':
-      snapshot.status = msg.text;
-      break;
-    case 'subs-status':
-      snapshot.subs = { mode: msg.mode, delaySec: msg.delaySec, text: msg.text };
-      break;
-    case 'error':
-      snapshot.problem = msg.message;
-      break;
-    case 'muted':
-      snapshot.muteCount++;
-      break;
-  }
-}
-
 function emit(msg: ToPopup): void {
-  remember(msg);
+  snapshot = applyToSnapshot(snapshot, msg);
   chrome.runtime.sendMessage(msg).catch(() => {});
 }
 const status = (text: string): void => emit({ target: 'popup', type: 'status', text });
@@ -301,7 +270,7 @@ async function startCapture(streamId: string, initial: Settings): Promise<void> 
     windows = windows.filter((w) => w.to > now - 1);
     emit({
       target: 'popup', type: 'level', outPeak, zeroRunMs, ctxState: ctx.state,
-      muting: [...windows, ...subWindows].some((w) => w.from <= now && now <= w.to),
+      muting: isMutingAt([...windows, ...subWindows], now),
     });
   }, LEVEL_INTERVAL_MS);
 
