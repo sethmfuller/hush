@@ -1,0 +1,69 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Hush is a Chrome MV3 extension (TypeScript, no framework) that captures a tab's audio, recognizes speech on-device, and mutes blocklisted words. On Prime Video it uses the subtitle file to schedule mutes ahead of time instead.
+
+## Commands
+
+```bash
+npm run build        # bundle to dist/ (load this folder unpacked in chrome://extensions)
+npm run watch        # rebuilds TS only; public/ and *.html are copied once, so rerun build after editing them
+npm run typecheck    # covers src/ and test/; esbuild does not type-check
+npm test             # vitest run
+npx vitest run test/match.test.ts          # one file
+npx vitest run -t "part of a test name"    # one test
+```
+
+There is no linter. Build env vars: `OUT=<dir>` changes the output folder (it is deleted first); `TEST_BUILD=1` sets `__TEST__`, which exposes the toolbar click handler as `__onClick` and adds debug logging.
+
+After reloading the extension, also reload any Prime Video tab, because its old content scripts are orphaned.
+
+## Architecture
+
+### Contexts and messaging
+
+Each context is a separate bundle. Messages are typed in `src/shared/messages.ts` and routed by their `target` field, so every listener must ignore targets other than its own.
+
+- **Service worker** (`src/background/`): toolbar click starts or stops a session, gets the tabCapture stream ID, and owns the offscreen document and meter window. It can be suspended at any time, so session state lives in `chrome.storage.session`, not module variables.
+- **Offscreen document** (`src/offscreen/offscreen.ts`): the audio graph, recognizer and all mute scheduling. It cannot use `chrome.storage`; the service worker passes settings in with `start` and relays later changes.
+- **Meter window** (`src/meter/`): the control UI. It writes settings straight to storage. Closing it ends the session.
+- **Prime Video scripts** (`src/prime/`): `hook-main.ts` runs in the page's MAIN world and wraps `fetch`/XHR to find subtitles. It has no extension APIs, so it passes data by `window.postMessage` to `content.ts` (isolated world), which sends cues and the video clock to the service worker, which relays them to offscreen only if they come from the captured tab.
+
+Audio graph: the stream goes through DelayNode then GainNode to the output. It is also tapped undelayed by an AudioWorklet, resampled to 16 kHz and fed to the `Recognizer`.
+
+### Two muting modes
+
+`subtitlesActive()` in `offscreen.ts` picks the mode:
+
+- **Live**: audio is delayed (`delaySec`). Recognizer words go through `WordMatcher` then `planMuteWindow`. Vosk partial results have no timestamps, so their windows are estimated from measured latency; final results are timed.
+- **Subtitles**: no delay. `subtitles.ts` estimates word positions within cues, and `mediaclock.ts` maps them to audio time. The recognizer keeps running, but only so `SubtitleSync` (`calibrate.ts`) can compare speech with cue text, correct the offset, choose between several loaded files, and fall back to live mode when they do not match.
+
+Both modes produce `MuteWindow`s, which `automation.ts` turns into gain events. Automation is cancelled and rebuilt from the full window list on each change.
+
+### Time bases
+
+Most timing bugs come from mixing these:
+
+- **Capture time**: `AudioContext.currentTime` when a sample enters the graph. Recognizer word times use this.
+- **GainNode time**: capture time + current delay. `MuteWindow`s use this.
+- **Media time**: `video.currentTime`. Cues and `MediaWindow`s use this, plus the `SubtitleSync` offset.
+- **Epoch ms**: carries clock samples between contexts, converted by `toCtxSample`.
+
+## Conventions
+
+- Logic in `src/muter/`, `resample.ts`, and `src/prime/{captions,tracks,ttml}.ts` is pure (no browser APIs) and unit-tested. Keep browser wiring in the entry points. There are no automated tests for the wiring.
+- `src/shared/blocked-words.ts` is the only place that lists the built-in words. Tests use harmless stand-ins; do not write real blocked words elsewhere. A list saved in the control window overrides this file, so edits to it may seem to have no effect until **Reset to defaults**.
+- New settings go in `Settings` and `DEFAULTS` (`src/shared/settings.ts`); stored values are merged over the defaults.
+- `hook-main.ts` must never break the page: it swallows its own errors and only reads responses. Prime's endpoint and caption class names are undocumented and may change.
+
+## Build gotchas
+
+- Extension pages forbid eval and Blob workers, so `build.mjs` patches `vosk-browser`: it extracts the worker to `dist/vosk-worker.js` and replaces Emscripten's `new Function` code. It throws if the library's source no longer matches, so expect to revisit the patches when upgrading `vosk-browser`.
+- Content scripts are bundled separately as IIFEs; everything else is ESM. A new entry point must be added to the matching list in `build.mjs`.
+- The offscreen document is created with reason `USER_MEDIA` only, because Chrome closes `AUDIO_PLAYBACK` documents after 30 s of silence.
+
+## Other
+
+- `spike/` is the finished recognizer benchmark that led to choosing Vosk (`spike/results/table.md`). It has its own `package.json`, but imports `src/muter/match.ts` and `src/shared/blocked-words.ts`.
+- The README's "Planned file layout" section is out of date (there is no `options/` or `schedule.ts`). Its Phase 2 and 3 sections describe current behaviour, including tuning results. Subtitle mode is marked there as untested on the real site.
