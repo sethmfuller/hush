@@ -19,7 +19,7 @@ function send(msg: Message): void {
 }
 
 window.addEventListener('message', (e: MessageEvent) => {
-  if (e.source !== window || e.data?.source !== 'profanity-muter') return;
+  if (e.source !== window || e.data?.source !== 'hush') return;
   if (e.data.type === 'note') {
     note = String(e.data.text).slice(0, 200);
     send({ target: 'background', type: 'subs-note', text: note });

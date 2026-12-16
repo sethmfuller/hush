@@ -1,11 +1,11 @@
-# Profanity Muter
+# Hush
 
 Chrome MV3 extension (TypeScript) that listens to a tab's audio, recognizes speech on-device, and mutes blocklisted words. Currently at **Phase 3: subtitle timing on Prime Video**, untested on the real site (Phase 0 capture spike and Phase 1 latency spike are done; results in `spike/results/table.md`).
 
 ## Planned file layout
 
 ```text
-profanity-muter/
+hush/
   public/manifest.json            static files copied to dist/
   build.mjs                       esbuild bundling (3 deps total: typescript, esbuild, @types/chrome)
   src/

@@ -10,7 +10,7 @@ const origFetch = window.fetch;
 const seen = new Set<string>();
 
 const key = (url: string): string => url.split(/[?#]/)[0]!;
-const post = (m: Record<string, unknown>): void => window.postMessage({ source: 'profanity-muter', ...m }, window.location.origin);
+const post = (m: Record<string, unknown>): void => window.postMessage({ source: 'hush', ...m }, window.location.origin);
 
 async function loadList(text: string): Promise<void> {
   const tracks = extractSubtitleTracks(JSON.parse(text));
