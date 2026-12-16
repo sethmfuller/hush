@@ -66,4 +66,5 @@ Most timing bugs come from mixing these:
 ## Other
 
 - `spike/` is the finished recognizer benchmark that led to choosing Vosk (`spike/results/table.md`). It has its own `package.json`, but imports `src/muter/match.ts` and `src/shared/blocked-words.ts`.
-- The README's "Planned file layout" section is out of date (there is no `options/` or `schedule.ts`). Its Phase 2 and 3 sections describe current behaviour, including tuning results. Subtitle mode is marked there as untested on the real site.
+- `README.md` is for users and new contributors; keep architecture detail in this file. Prime Video support has been tested on the live site.
+- Tuning results (Chromium, synthetic speech over music, 1.5 s delay): all six test words were fully muted at 10 dB, five of six at 0 dB. Each live mute is about 1.3 s wide; less delay or padding trims that but risks leaks.
