@@ -10,7 +10,7 @@ Hush is a Chrome MV3 extension (TypeScript, no framework) that captures a tab's 
 npm run build        # bundle to dist/ (load this folder unpacked in chrome://extensions)
 npm run watch        # rebuilds TS only; public/ and *.html are copied once, so rerun build after editing them
 npm run typecheck    # covers src/ and test/; esbuild does not type-check
-npm run lint         # ESLint with typescript-eslint's type-checked rules
+npm run lint         # Oxlint with type-aware rules (tsgolint); config in .oxlintrc.json
 npm test             # vitest run
 npx vitest run test/match.test.ts          # one file
 npx vitest run -t "part of a test name"    # one test
