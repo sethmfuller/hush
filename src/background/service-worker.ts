@@ -131,6 +131,34 @@ chrome.tabs.onRemoved.addListener((tabId) => {
   })();
 });
 
+// Chrome keeps a captured tab's fullscreen inside the tab instead of filling the screen. So while
+// the captured tab has something in fullscreen, make its window fullscreen too, and put the
+// window back afterwards. The window's earlier state is kept in storage.session, like the session.
+const FULLSCREEN_KEY = 'fullscreenWindow';
+interface SavedWindow {
+  windowId: number;
+  state: `${chrome.windows.WindowState}`;
+}
+
+async function followFullscreen(info: chrome.tabCapture.CaptureInfo): Promise<void> {
+  const s = await getSession();
+  const saved = (await chrome.storage.session.get(FULLSCREEN_KEY))[FULLSCREEN_KEY] as SavedWindow | undefined;
+  const wanted = info.fullscreen && info.status === 'active' && s?.tabId === info.tabId;
+  if (wanted && !saved) {
+    const win = await chrome.windows.get((await chrome.tabs.get(info.tabId)).windowId);
+    if (win.id === undefined || win.state === 'fullscreen' || !win.state) return;
+    await chrome.storage.session.set({ [FULLSCREEN_KEY]: { windowId: win.id, state: win.state } satisfies SavedWindow });
+    await chrome.windows.update(win.id, { state: 'fullscreen' });
+  } else if (!wanted && saved) {
+    await chrome.storage.session.remove(FULLSCREEN_KEY);
+    await chrome.windows.update(saved.windowId, { state: saved.state }).catch(() => {}); // the window may be gone
+  }
+}
+
+chrome.tabCapture.onStatusChanged.addListener((info) => {
+  void followFullscreen(info).catch((err: unknown) => console.error('fullscreen', err));
+});
+
 async function relayFromPage(msg: ToOffscreen, tabId: number | undefined): Promise<void> {
   const s = await getSession();
   if (!s || s.tabId !== tabId) return;
