@@ -1,6 +1,7 @@
 import type { Message, StartResult, ToOffscreen } from '../shared/messages';
 import { getSession, setSession } from '../shared/session';
-import { SETTINGS_KEY, loadSettings } from '../shared/settings';
+import { SETTINGS_KEY, loadSettings, migrateSettings } from '../shared/settings';
+import { matchesPattern } from '../shared/match-pattern';
 
 async function hasOffscreen(): Promise<boolean> {
   const ctxs = await chrome.runtime.getContexts({
@@ -35,9 +36,11 @@ async function sendToOffscreen(msg: ToOffscreen, attempts = 40): Promise<void> {
   }
 }
 
-async function setBadge(text: string, color = '#d33'): Promise<void> {
+// "ON" rather than something like "REC": Hush never records, and the badge should not suggest it does.
+async function setBadge(text: string, color = '#2fb5ad', textColor = '#06201f'): Promise<void> {
   await chrome.action.setBadgeText({ text });
   await chrome.action.setBadgeBackgroundColor({ color });
+  await chrome.action.setBadgeTextColor({ color: textColor });
 }
 
 function getStreamId(targetTabId: number): Promise<string> {
@@ -54,15 +57,8 @@ function getStreamId(targetTabId: number): Promise<string> {
 /** Prime Video or YouTube, where Hush has content scripts that read the subtitles. */
 function hasSubtitleScripts(url: string | undefined): boolean {
   if (!url) return false;
-  const { protocol, hostname } = new URL(url);
   const matches = chrome.runtime.getManifest().content_scripts?.flatMap((c) => c.matches ?? []) ?? [];
-  return (
-    protocol === 'https:' &&
-    matches.some((m) => {
-      const host = m.replace(/^https:\/\/|\/.*$/g, '');
-      return host.startsWith('*.') ? hostname === host.slice(2) || hostname.endsWith(host.slice(1)) : hostname === host;
-    })
-  );
+  return matches.some((m) => matchesPattern(m, url));
 }
 
 /**
@@ -90,7 +86,7 @@ async function start(tabId: number, tabTitle: string): Promise<StartResult> {
       streamId,
       settings: await loadSettings(),
     });
-    await setBadge('REC');
+    await setBadge('ON');
     // Ask the page for subtitles it already found. Fails on sites without an adapter, and on
     // pages whose scripts are stale, which are refreshed.
     chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => void refreshStalePage(tabId).catch(() => {}));
@@ -128,9 +124,35 @@ if (__TEST__) {
 }
 
 // Show the guide once, on a fresh install (not on updates). Test builds skip it so automated
-// runs are not handed an extra tab.
+// runs are not handed an extra tab. On an update, move saved settings to the current format.
 chrome.runtime.onInstalled.addListener(({ reason }) => {
   if (reason === 'install' && !__TEST__) void chrome.tabs.create({ url: chrome.runtime.getURL('guide.html') });
+  if (reason === 'update') void migrateSettings().catch((err: unknown) => console.error('settings migration', err));
+});
+
+// The keyboard shortcut (Alt+Shift+H unless the user changed it). Like a click on the toolbar icon,
+// it lets Hush capture the current tab. It stops Hush on the captured tab and starts it anywhere
+// else, moving it from another tab if need be.
+let shortcutBusy = false;
+chrome.commands.onCommand.addListener((command, tab) => {
+  if (command !== 'toggle-hush' || tab?.id === undefined || shortcutBusy) return;
+  const tabId = tab.id;
+  shortcutBusy = true;
+  void (async () => {
+    const s = await getSession();
+    if (s?.tabId === tabId) return stop();
+    const { error } = await start(tabId, tab.title ?? '');
+    if (!error) return;
+    // There is no popup to show the error in, so flag it on the icon for a moment.
+    await chrome.action.setTitle({ title: `Hush could not start: ${error}` });
+    await setBadge('!', '#f0c264');
+    setTimeout(() => {
+      void chrome.action.setTitle({ title: 'Hush' });
+      void getSession().then((now) => (now ? undefined : setBadge('')));
+    }, 4000);
+  })()
+    .catch((err: unknown) => console.error('shortcut', err))
+    .finally(() => (shortcutBusy = false));
 });
 
 // The offscreen document cannot use chrome.storage, so relay setting changes.

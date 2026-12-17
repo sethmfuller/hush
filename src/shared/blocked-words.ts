@@ -1,5 +1,5 @@
 // The built-in blocked words. This is the only file that lists them: muting, captions and
-// the popup all read from here. A list edited in the popup replaces this one.
+// the popup all read from here. Users' own changes are saved against it, so edits here reach them too.
 //
 // One entry per line, whole words, any capitalization. `*` stands for any letters:
 // `word*` also matches longer words starting with it, `*word` ones ending with it.

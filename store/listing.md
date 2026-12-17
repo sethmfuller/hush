@@ -26,6 +26,7 @@ HOW TO USE IT
 1. Open the tab with the video.
 2. Click the Hush icon and press Start.
 3. Watch as usual. Hush keeps running when you close the popup, and the popup shows how many words it has muted.
+Tip: Alt+Shift+H starts or stops Hush on the current tab without opening the popup.
 
 GOOD TO KNOW
 • English only for now.
@@ -68,7 +69,7 @@ Hush mutes words the user chooses in the audio of a browser tab, such as profani
 | `offscreen` | Captured audio is processed with Web Audio and an on-device speech recognizer, which must keep running after the popup closes. Chrome requires an offscreen document for this. |
 | `storage` | Saves the user's blocked words, spoilers and settings on the device, and the tab Hush is running on so the popup can show it. |
 | `activeTab` | Hush starts only on the tab where the user opened the popup and pressed Start, and shows that tab's title. |
-| Host permissions (Prime Video, Amazon and YouTube pages) | Content scripts read the subtitle text those video players load and the video's playback position, so words are muted on time without delaying the audio, and they blank muted words in on-screen captions. Prime Video plays on primevideo.com and on Amazon's regional sites. Nothing is sent off the device. |
+| Host permissions (Prime Video, Amazon and YouTube pages) | Content scripts read the subtitle text those video players load and the video's playback position, so words are muted on time without delaying the audio, and they blank muted words in on-screen captions. Prime Video plays on primevideo.com and on Amazon's regional sites; there the scripts run only on video and product pages (`/gp/video/*` and `/dp/` addresses), not on shopping, cart or account pages. Nothing is sent off the device. |
 
 **Remote code:** No, I am not using remote code. (All code, including the WebAssembly speech recognizer and its model, is in the package.)
 

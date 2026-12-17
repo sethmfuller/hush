@@ -60,10 +60,29 @@ export function subsStatus(info: SubsInfo, delaySec: number): SubsStatus {
   return { mode: subtitlesActive(info.hasClock, info.state) ? 'subtitles' : 'delay', delaySec, text };
 }
 
-export const emptySnapshot = (): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0 });
+export const emptySnapshot = (nowMs = 0): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0, startedAt: nowMs, log: [] });
 
-/** The snapshot after `msg` was sent to the popup, so a popup that opens later can catch up. */
-export function applyToSnapshot(s: Snapshot, msg: ToPopup): Snapshot {
+export const LOG_LINES = 40;
+
+function logLine(msg: ToPopup): string | null {
+  switch (msg.type) {
+    case 'status':
+      return `status: ${msg.text}`;
+    case 'subs-status':
+      return `${msg.mode} (delay ${msg.delaySec} s): ${msg.text}`;
+    case 'error':
+      return `error: ${msg.message}`;
+    case 'log':
+      return msg.text;
+    default:
+      return null;
+  }
+}
+
+/** The snapshot after `msg` was sent to the popup at `nowMs`, so a popup that opens later can catch up. */
+export function applyToSnapshot(s: Snapshot, msg: ToPopup, nowMs = s.startedAt): Snapshot {
+  const line = logLine(msg);
+  if (line !== null) s = { ...s, log: [...s.log, `+${((nowMs - s.startedAt) / 1000).toFixed(1)}s ${line}`].slice(-LOG_LINES) };
   switch (msg.type) {
     case 'status':
       return { ...s, status: msg.text };

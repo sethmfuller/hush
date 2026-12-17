@@ -117,10 +117,15 @@ function checkSync(words: { text: string; start?: number }[]): void {
 }
 
 function emit(msg: ToPopup): void {
-  snapshot = applyToSnapshot(snapshot, msg);
+  snapshot = applyToSnapshot(snapshot, msg, Date.now());
   chrome.runtime.sendMessage(msg).catch(() => {});
 }
 const status = (text: string): void => emit({ target: 'popup', type: 'status', text });
+const log = (text: string): void => emit({ target: 'popup', type: 'log', text });
+
+// Unexpected errors go into the diagnostics log rather than the popup's status line.
+window.addEventListener('error', (e) => log(`uncaught: ${e.message}`));
+window.addEventListener('unhandledrejection', (e) => log(`unhandled: ${String(e.reason)}`));
 
 function applyAutomation(): void {
   if (!ctx || !gain) return;
@@ -162,6 +167,7 @@ async function startRecognizer(): Promise<void> {
   if (recognizer || !ctx) return;
   const gen = ++recognizerGen;
   status('Loading speech model…');
+  const loadStart = performance.now();
   const r = new SherpaRecognizer(mutedEntries(settings));
   recognizer = r;
   recognizerReady = false;
@@ -174,6 +180,7 @@ async function startRecognizer(): Promise<void> {
   }
   if (gen !== recognizerGen) return r.dispose();
   recognizerReady = true;
+  log(`speech model loaded in ${((performance.now() - loadStart) / 1000).toFixed(1)} s`);
   matcher.reset();
   status('Listening for blocked words');
 }
@@ -195,7 +202,7 @@ function applySettings(next: Settings): void {
 
 async function startCapture(streamId: string, initial: Settings): Promise<void> {
   await stopCapture();
-  snapshot = emptySnapshot();
+  snapshot = emptySnapshot(Date.now());
   settings = { ...DEFAULTS, ...initial };
   sync.clear();
   clock = null;
@@ -246,6 +253,7 @@ async function startCapture(streamId: string, initial: Settings): Promise<void> 
   tapSink.gain.value = 0;
   tap.connect(tapSink).connect(ctx.destination);
   resampler = new LinearResampler(ctx.sampleRate, SPEECH_RATE);
+  log(`capture started at ${ctx.sampleRate} Hz`);
   tap.port.onmessage = (ev: MessageEvent<{ samples: Float32Array; endTime: number }>) => {
     dbg.blocks++;
     if (!recognizer || !recognizerReady || !resampler) return;

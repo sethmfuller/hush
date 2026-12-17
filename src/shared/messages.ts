@@ -37,6 +37,10 @@ export interface Snapshot {
   /** Why capture is not working, if it is not. */
   problem: string | null;
   muteCount: number;
+  /** Epoch ms when the session started. */
+  startedAt: number;
+  /** Recent status changes and errors, oldest first, for the popup's diagnostics. No words heard or muted. */
+  log: string[];
 }
 
 export type ToPopup =
@@ -55,7 +59,8 @@ export type ToPopup =
   | { target: 'popup'; type: 'status'; text: string }
   | ({ target: 'popup'; type: 'subs-status' } & SubsStatus)
   | { target: 'popup'; type: 'muted' } // a muted word started to play
-  | { target: 'popup'; type: 'error'; message: string };
+  | { target: 'popup'; type: 'error'; message: string }
+  | { target: 'popup'; type: 'log'; text: string }; // goes only into the diagnostics log
 
 export type ToBackground =
   | { target: 'background'; type: 'start'; tabId: number; tabTitle: string } // answered with a StartResult
