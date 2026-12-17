@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { applyToSnapshot, emptySnapshot, isMutingAt, planDelayChange, subsStatus, subtitlesActive, wantedDelay, type SubsInfo } from '../src/muter/session';
+import { LOG_LINES, applyToSnapshot, emptySnapshot, isMutingAt, planDelayChange, subsStatus, subtitlesActive, wantedDelay, type SubsInfo } from '../src/muter/session';
 
 describe('subtitlesActive', () => {
   it('needs a clock and a subtitle source that has not failed', () => {
@@ -76,7 +76,21 @@ describe('applyToSnapshot', () => {
     s = applyToSnapshot(s, { target: 'popup', type: 'muted' });
     s = applyToSnapshot(s, { target: 'popup', type: 'muted' });
     s = applyToSnapshot(s, { target: 'popup', type: 'error', message: 'oops' });
-    expect(s).toEqual({ status: 'Listening', subs: { mode: 'delay', delaySec: 1.5, text: 'none' }, problem: 'oops', muteCount: 2 });
+    expect(s).toMatchObject({ status: 'Listening', subs: { mode: 'delay', delaySec: 1.5, text: 'none' }, problem: 'oops', muteCount: 2 });
+  });
+  it('logs status changes and errors with the time since the start, but not mutes', () => {
+    let s = emptySnapshot(1000);
+    s = applyToSnapshot(s, { target: 'popup', type: 'status', text: 'Listening' }, 1500);
+    s = applyToSnapshot(s, { target: 'popup', type: 'muted' }, 2000);
+    s = applyToSnapshot(s, { target: 'popup', type: 'subs-status', mode: 'subtitles', delaySec: 0, text: 'Sync confirmed' }, 3000);
+    s = applyToSnapshot(s, { target: 'popup', type: 'log', text: 'recognizer is behind' }, 4250);
+    expect(s.log).toEqual(['+0.5s status: Listening', '+2.0s subtitles (delay 0 s): Sync confirmed', '+3.3s recognizer is behind']);
+  });
+  it('keeps only the latest log lines', () => {
+    let s = emptySnapshot();
+    for (let i = 0; i < LOG_LINES + 5; i++) s = applyToSnapshot(s, { target: 'popup', type: 'log', text: String(i) });
+    expect(s.log).toHaveLength(LOG_LINES);
+    expect(s.log.at(-1)).toBe(`+0.0s ${LOG_LINES + 4}`);
   });
   it('ignores level updates and does not change the old snapshot', () => {
     const s = emptySnapshot();

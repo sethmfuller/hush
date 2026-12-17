@@ -42,9 +42,11 @@ The first build downloads the speech model (about 40 MB) into `.cache/`. Then lo
 2. Press **Start**. You can close the popup and muting continues.
 3. To stop, open the popup and press **Stop**, or close the tab.
 
+Or press **Alt+Shift+H** to start or stop Hush on the current tab without opening the popup. You can change the shortcut at `chrome://extensions/shortcuts`. While Hush is running, its icon shows **ON**.
+
 **How Hush works**, at the bottom of the popup, opens a guide to where Hush works and how to use it. It also opens once when you first install Hush.
 
-To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list. An entry can be a phrase of up to six words, such as `oh my gosh`.
+To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list. Hush saves only your changes to the built-in list, so when an update improves that list, you get the improvements and keep your changes. An entry can be a phrase of up to six words, such as `oh my gosh`.
 
 ### Spoilers
 
@@ -72,7 +74,7 @@ The first two methods need support for each streaming service. Speech recognitio
 
 \* YouTube's on-screen captions come from the same subtitle file, so they wouldn't work as a backup. Hush still replaces blocked words in them with `___`.
 
-Prime Video support covers primevideo.com and the Amazon sites for the US, UK, Canada, Australia, Germany, France, Italy, Spain, India and Japan. Subtitles must be in English.
+Prime Video support covers primevideo.com and the Prime Video pages of the Amazon sites for the US, UK, Canada, Australia, Germany, France, Italy, Spain, India and Japan. Subtitles must be in English.
 
 On YouTube, subtitles work on videos and Shorts, not live streams. During ads, Hush switches to speech recognition. Words that the captions already censor, such as `[ __ ]` or `f***`, are always muted, even if they aren't on your list.
 
@@ -100,6 +102,10 @@ Hush captures the tab's audio, delays it, and passes an undelayed copy to [sherp
 | `src/shared/` | Settings, messages and the built-in word list |
 
 [CLAUDE.md](CLAUDE.md) covers the architecture in more detail.
+
+## Reporting a problem
+
+Click **Copy diagnostics** at the bottom of the popup and paste the result into a [new issue](https://github.com/sethmfuller/hush/issues). It holds Hush's version, your browser version, the site's name, what Hush was doing and recent events. Your word lists are counted, not copied.
 
 ## Contributing
 

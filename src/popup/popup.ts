@@ -1,4 +1,6 @@
-import type { Message, StartResult } from '../shared/messages';
+import type { Message, Snapshot, StartResult } from '../shared/messages';
+import { formatDiagnostics } from '../shared/diagnostics';
+import { applyToSnapshot } from '../muter/session';
 import { pct, toDb } from '../shared/level';
 import { showMode } from '../shared/mode';
 import { watchSession, type Session } from '../shared/session';
@@ -25,6 +27,8 @@ let silent = false;
 let blocked = false;
 let muting = false;
 let muteCount = 0;
+/** The offscreen document's snapshot, kept up to date from later messages, for the diagnostics. */
+let snap: Snapshot | null = null;
 
 const send = (msg: Message): Promise<unknown> => chrome.runtime.sendMessage(msg).catch(() => undefined);
 
@@ -60,6 +64,8 @@ function renderCount(): void {
 
 chrome.runtime.onMessage.addListener((msg: Message) => {
   if (msg.target !== 'popup' || !session) return;
+  if (msg.type === 'snapshot') snap = msg.snapshot;
+  else if (snap) snap = applyToSnapshot(snap, msg, Date.now());
   switch (msg.type) {
     case 'snapshot':
       ({ status, problem, muteCount } = msg.snapshot);
@@ -107,6 +113,33 @@ $('toggle').addEventListener('click', () => {
   else void start();
 });
 $('switchTab').addEventListener('click', () => void start());
+$('diag').addEventListener('click', () => {
+  void (async () => {
+    let pageHost: string | null = null;
+    try {
+      if (tab?.url) pageHost = new URL(tab.url).hostname || null;
+    } catch {
+      /* not a URL with a host */
+    }
+    const text = formatDiagnostics({
+      version: chrome.runtime.getManifest().version,
+      userAgent: navigator.userAgent,
+      pageHost,
+      running: !session ? 'no' : session.tabId === tab?.id ? 'this tab' : 'another tab',
+      startError,
+      snapshot: session ? snap : null,
+      settings: await loadSettings(),
+      defaultWords: DEFAULT_WORDS,
+    });
+    try {
+      await navigator.clipboard.writeText(text);
+      $('diag').textContent = 'Copied to clipboard';
+    } catch {
+      $('diag').textContent = 'Could not copy';
+    }
+    setTimeout(() => ($('diag').textContent = 'Copy diagnostics'), 3000);
+  })();
+});
 $('guide').addEventListener('click', () => {
   void chrome.tabs.create({ url: chrome.runtime.getURL('guide.html') });
   window.close();
@@ -275,6 +308,7 @@ await watchSession((s) => {
   problem = null;
   silent = blocked = muting = false;
   muteCount = 0;
+  snap = null;
   $('out').style.width = '0';
   showMode(null);
   renderCount();
