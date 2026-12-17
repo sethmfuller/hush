@@ -132,4 +132,51 @@ describe('SubtitleSync', () => {
     for (let i = 0; i < 8; i++) s.hear(say('this is not in the subtitles', 20 + i));
     expect(s.state).toBe('failed');
   });
+
+  describe('when a new title starts', () => {
+    it('switches to a file prefetched for it', () => {
+      const s = new SubtitleSync();
+      s.add('a', cues);
+      hearAll(s);
+      s.add('next-episode', other);
+      s.newTitle();
+      expect(s.cues).toBe(other);
+      expect(s.state).toBe('assumed');
+    });
+    it('stops using the old file and takes the next one to arrive', () => {
+      const s = new SubtitleSync();
+      s.add('a', cues);
+      hearAll(s);
+      s.newTitle();
+      expect(s.state).toBe('failed'); // live recognition until the new file arrives
+      s.add('next-episode', other);
+      expect(s.cues).toBe(other);
+      expect(s.state).toBe('assumed');
+    });
+    it('returns to the old file if speech shows the title did not change', () => {
+      const s = new SubtitleSync();
+      s.add('a', cues);
+      hearAll(s);
+      s.add('next-episode', other);
+      s.newTitle();
+      hearAll(s);
+      expect(s.cues).toBe(cues);
+    });
+    it('keeps the old file if speech shows the title did not change before a new file arrives', () => {
+      const s = new SubtitleSync();
+      s.add('a', cues);
+      hearAll(s);
+      s.newTitle();
+      hearAll(s);
+      expect(s.state).toBe('locked');
+      s.add('next-episode', other);
+      expect(s.cues).toBe(cues);
+    });
+    it('drops lines read off the screen for the old title', () => {
+      const s = new SubtitleSync();
+      s.addCaption(cues[0]!);
+      s.newTitle();
+      expect(s.state).toBe('none');
+    });
+  });
 });

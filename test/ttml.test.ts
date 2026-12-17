@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseTtml, parseTtmlTime } from '../src/prime/ttml';
+import { mayBeEnglishTtml, parseTtml, parseTtmlTime } from '../src/prime/ttml';
 
 const tb = { tickRate: 10_000_000, frameRate: 24 };
 
@@ -48,5 +48,23 @@ describe('parseTtml', () => {
   it('skips empty, self-closing and invalid paragraphs', () => {
     const xml = `<tt><p begin="1s" end="2s"/><p begin="1s" end="2s">  </p><p begin="3s" end="2s">bad</p><p>untimed</p><p begin="4s" end="5s">ok</p></tt>`;
     expect(parseTtml(xml)).toEqual([{ begin: 4, end: 5, text: 'ok' }]);
+  });
+});
+
+describe('mayBeEnglishTtml', () => {
+  const tt = (attrs: string) => `<?xml version="1.0"?><tt xmlns="http://www.w3.org/ns/ttml"${attrs}><body/></tt>`;
+  it('accepts English, in any case or region', () => {
+    expect(mayBeEnglishTtml(tt(' xml:lang="en"'))).toBe(true);
+    expect(mayBeEnglishTtml(tt(" xml:lang='EN-us'"))).toBe(true);
+  });
+  it('accepts a file that names no language', () => {
+    expect(mayBeEnglishTtml(tt(''))).toBe(true);
+  });
+  it('rejects other languages, including ones that start with the same letters', () => {
+    expect(mayBeEnglishTtml(tt(' xml:lang="de-DE"'))).toBe(false);
+    expect(mayBeEnglishTtml(tt(' xml:lang="enx"'))).toBe(false);
+  });
+  it('rejects text that is not TTML', () => {
+    expect(mayBeEnglishTtml('{"subtitles": []}')).toBe(false);
   });
 });

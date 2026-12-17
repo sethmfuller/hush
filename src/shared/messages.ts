@@ -8,7 +8,8 @@ type SubtitlePayload =
   | { type: 'subs-note'; text: string }
   | { type: 'clock'; mediaTime: number; epochMs: number; rate: number; paused: boolean }
   | { type: 'clock-lost' } // what is playing is not the video the subtitles are for, such as an ad
-  | { type: 'subs-reset' }; // the page moved on to another video
+  | { type: 'subs-reset' } // the page moved on to another video
+  | { type: 'new-title' }; // Prime Video: the player moved on to another title, keeping the files it has seen
 
 // Messages passed over chrome.runtime between the service worker,
 // the offscreen document and the UI. `target` routes them.

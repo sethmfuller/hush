@@ -328,6 +328,11 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
       clock = null;
       planSubtitles(false);
       break;
+    case 'new-title':
+      sync.newTitle();
+      startedMutes.clear();
+      planSubtitles(true);
+      break;
     case 'subs-reset':
       sync.clear();
       clock = null;
