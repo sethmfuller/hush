@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { mergeWindows, planMuteWindow, wordDurationEstimate, type PlanConfig } from '../src/muter/plan';
 
-const cfg: PlanConfig = { delaySec: 1.5, padSec: 0.1, latencyMinSec: 0.2, latencyMaxSec: 0.9 };
+const cfg: PlanConfig = { delaySec: 1.5, padSec: 0.1, timedSlackSec: 0, latencyMinSec: 0.2, latencyMaxSec: 0.9 };
 
 describe('wordDurationEstimate', () => {
   it('grows with length and is clamped', () => {
@@ -32,6 +32,12 @@ describe('planMuteWindow, timed words', () => {
 
   it('returns null when the whole window is already past', () => {
     expect(planMuteWindow({ text: 'darn', start: 10, end: 10.4 }, 12.5, cfg)).toBeNull();
+  });
+
+  it('adds the timing slack to both sides', () => {
+    const w = planMuteWindow({ text: 'darn', start: 10, end: 10.4 }, 10.8, { ...cfg, timedSlackSec: 0.15 })!;
+    expect(w.from).toBeCloseTo(11.25, 5);
+    expect(w.to).toBeCloseTo(12.15, 5);
   });
 });
 

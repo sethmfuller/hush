@@ -9,7 +9,7 @@
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
-    "test": "vitest run"
+    "test": "vitest run --dir test"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.10",
@@ -18,8 +18,5 @@
     "oxlint-tsgolint": "^7.0.2009",
     "typescript": "^7.0.2",
     "vitest": "^5.1.2"
-  },
-  "dependencies": {
-    "vosk-browser": "^0.0.8"
   }
 }

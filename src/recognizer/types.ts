@@ -14,6 +14,8 @@ export interface Recognizer {
   init(): Promise<void>;
   /** Mono 16 kHz samples. `endTime` is the capture-clock time just after the last sample. */
   feed(samples: Float32Array, endTime: number): void;
+  /** Words and phrases to listen for especially, such as the muted list. */
+  setWords(entries: string[]): void;
   onEvent(cb: (e: RecEvent) => void): void;
   dispose(): void;
 }
