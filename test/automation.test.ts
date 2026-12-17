@@ -5,6 +5,7 @@ describe('buildGainAutomation', () => {
   it('schedules ramp down at the start and ramp up after the end for a future window', () => {
     const ev = buildGainAutomation([{ from: 10, to: 11 }], 5, 0.01);
     expect(ev).toEqual([
+      { op: 'ramp', time: 5.01, value: 1 },
       { op: 'set', time: 9.99, value: 1 },
       { op: 'ramp', time: 10, value: 0 },
       { op: 'set', time: 11, value: 0 },
@@ -18,9 +19,18 @@ describe('buildGainAutomation', () => {
     expect(ev.at(-1)).toEqual({ op: 'ramp', time: 6.01, value: 1 });
   });
 
-  it('drops windows that are over', () => {
-    expect(buildGainAutomation([{ from: 1, to: 2 }], 5)).toEqual([]);
-    expect(buildGainAutomation([], 5)).toEqual([]);
+  it('drops windows that are over, and returns to full volume', () => {
+    const up = [{ op: 'ramp', time: 5.01, value: 1 }];
+    expect(buildGainAutomation([{ from: 1, to: 2 }], 5, 0.01)).toEqual(up);
+    expect(buildGainAutomation([], 5, 0.01)).toEqual(up);
+  });
+
+  it('returns to full volume when rebuilt partway through the ramp up after a window', () => {
+    // The gain is held wherever the ramp had got to, so it must be ramped up again.
+    const ev = buildGainAutomation([{ from: 4, to: 5 }], 5.004, 0.01);
+    expect(ev).toHaveLength(1);
+    expect(ev[0]).toMatchObject({ op: 'ramp', value: 1 });
+    expect(ev[0]?.time).toBeCloseTo(5.014);
   });
 
   it('merges windows too close for the ramps to fit', () => {
