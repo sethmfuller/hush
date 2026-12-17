@@ -127,6 +127,12 @@ if (__TEST__) {
   (globalThis as unknown as { __onClick: typeof onClick }).__onClick = onClick;
 }
 
+// Show the guide once, on a fresh install (not on updates). Test builds skip it so automated
+// runs are not handed an extra tab.
+chrome.runtime.onInstalled.addListener(({ reason }) => {
+  if (reason === 'install' && !__TEST__) void chrome.tabs.create({ url: chrome.runtime.getURL('guide.html') });
+});
+
 // The offscreen document cannot use chrome.storage, so relay setting changes.
 chrome.storage.onChanged.addListener((changes, area) => {
   if (area !== 'local' || !changes[SETTINGS_KEY]) return;

@@ -78,6 +78,7 @@ async function copyStatic() {
   for (const [, to, hash] of SPEECH) await cp(cached(hash), `${OUT}/${to}`);
   await cp('src/offscreen/offscreen.html', `${OUT}/offscreen.html`);
   await cp('src/popup/popup.html', `${OUT}/popup.html`);
+  await cp('src/guide/guide.html', `${OUT}/guide.html`);
   // The recognizer's licenses (Apache 2.0, MIT) require their text to ship with the build.
   for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.txt']) await cp(f, `${OUT}/${f}`);
   // package.json holds the only version number; bump it with `npm version`.
