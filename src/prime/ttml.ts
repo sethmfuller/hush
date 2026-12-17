@@ -92,3 +92,14 @@ export function parseTtml(xml: string): Cue[] {
   }
   return cues.sort((x, y) => x.begin - y.begin);
 }
+
+/**
+ * Whether text is a TTML document that may be English: its root names English, or names no
+ * language at all. Only the start is read, since the root element comes first.
+ */
+export function mayBeEnglishTtml(text: string): boolean {
+  const root = text.slice(0, 4000).match(/<tt\b[^>]*>/i)?.[0];
+  if (!root) return false;
+  const lang = root.match(/xml:lang=["']([^"']*)/i)?.[1];
+  return !lang || /^en\b/i.test(lang);
+}

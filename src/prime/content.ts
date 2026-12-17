@@ -6,6 +6,7 @@ import { compileBlocklist, type Blocklist } from '../muter/match';
 import { loadSettings, mutedEntries, SETTINGS_KEY } from '../shared/settings';
 import { addedText, cleanCaption, isCurrentCue } from './captions';
 import { parseTtml, type Cue } from './ttml';
+import { followTitle, type PlayingVideo } from './title';
 
 const sets: { id: string; cues: Cue[] }[] = [];
 let note = 'No subtitle file seen yet. Turn on captions in the player to mute from those.';
@@ -67,9 +68,16 @@ function mainVideo(): HTMLVideoElement | null {
 }
 
 let wasIdle = false;
+let title: PlayingVideo | null = null;
 function tick(): void {
   const v = mainVideo();
   const paused = !v || v.paused || v.seeking || v.readyState < 3;
+  if (v && !paused) {
+    // The next episode often plays in the same page, so say when the title changes.
+    const t = followTitle(title, { el: v, duration: v.duration });
+    title = t.title;
+    if (t.changed) send({ target: 'background', type: 'new-title' });
+  }
   if (paused && wasIdle) return; // one message is enough while stopped
   wasIdle = paused;
   send({

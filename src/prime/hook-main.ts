@@ -3,6 +3,7 @@
 // It only reads responses the page already receives, plus that one subtitle file. It never
 // touches video, audio, licences or keys, and passes nothing else along.
 import { chooseTrack, extractSubtitleTracks } from './tracks';
+import { mayBeEnglishTtml } from './ttml';
 
 const PLAYBACK = /PlaybackResources/i;
 const SUB_FILE = /\.(dfxp|ttml2?)(\?|#|$)/i;
@@ -47,8 +48,8 @@ function handle(url: string, text: string): void {
   if (PLAYBACK.test(url)) {
     loadList(text).catch((err) => post({ type: 'note', text: `Playback info not understood: ${String(err)}` }));
   } else if (SUB_FILE.test(url) && !seen.has(key(url))) {
-    // The player loaded a subtitle file itself. Only use it if it says it is English.
-    if (!/<tt\b[^>]*xml:lang=["']en/i.test(text.slice(0, 4000))) return;
+    // The player loaded a subtitle file itself. Use it unless it names another language.
+    if (!mayBeEnglishTtml(text)) return;
     seen.add(key(url));
     post({ type: 'subtitle', id: key(url), text });
   }
@@ -72,11 +73,7 @@ const origParse = DOMParser.prototype.parseFromString;
 DOMParser.prototype.parseFromString = function (this: DOMParser, ...args: Parameters<DOMParser['parseFromString']>): Document {
   try {
     const text = args[0] as unknown;
-    if (typeof text === 'string' && text.length > 2000) {
-      const root = text.slice(0, 4000).match(/<tt\b[^>]*>/i)?.[0];
-      const lang = root?.match(/xml:lang=["']([^"']*)/i)?.[1];
-      if (root && (!lang || /^en/i.test(lang))) post({ type: 'subtitle', id: `parsed:${text.length}`, text, parsed: true });
-    }
+    if (typeof text === 'string' && text.length > 2000 && mayBeEnglishTtml(text)) post({ type: 'subtitle', id: `parsed:${text.length}`, text, parsed: true });
   } catch {
     /* never disturb the page */
   }

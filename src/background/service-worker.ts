@@ -51,18 +51,30 @@ function getStreamId(targetTabId: number): Promise<string> {
   });
 }
 
-/** A page opened before the extension was last reloaded has no working content script. */
-async function noteMissingScript(tabId: number): Promise<void> {
-  const url = (await chrome.tabs.get(tabId)).url;
-  if (!url) return;
+/** Prime Video or YouTube, where Hush has content scripts that read the subtitles. */
+function hasSubtitleScripts(url: string | undefined): boolean {
+  if (!url) return false;
   const { protocol, hostname } = new URL(url);
   const matches = chrome.runtime.getManifest().content_scripts?.flatMap((c) => c.matches ?? []) ?? [];
-  const supported = matches.some((m) => {
-    const host = m.replace(/^https:\/\/|\/.*$/g, '');
-    return host.startsWith('*.') ? hostname === host.slice(2) || hostname.endsWith(host.slice(1)) : hostname === host;
-  });
-  if (protocol !== 'https:' || !supported) return;
-  await sendToOffscreen({ target: 'offscreen', type: 'subs-note', text: 'Refresh this page so Hush can read its subtitles.' }, 1).catch(() => {});
+  return (
+    protocol === 'https:' &&
+    matches.some((m) => {
+      const host = m.replace(/^https:\/\/|\/.*$/g, '');
+      return host.startsWith('*.') ? hostname === host.slice(2) || hostname.endsWith(host.slice(1)) : hostname === host;
+    })
+  );
+}
+
+/**
+ * A page opened before Hush was last installed, updated or reloaded keeps scripts that can no
+ * longer reach it, and the subtitle file it already loaded is lost with them. Reloading the page
+ * brings fresh scripts that find the file again. Capture carries on through the reload.
+ */
+async function refreshStalePage(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.get(tabId);
+  if (!hasSubtitleScripts(tab.url) || tab.status !== 'complete') return;
+  await chrome.tabs.reload(tabId);
+  await sendToOffscreen({ target: 'offscreen', type: 'subs-note', text: 'Hush refreshed this page so it could read its subtitles.' }, 1).catch(() => {});
 }
 
 async function start(tabId: number, tabTitle: string): Promise<StartResult> {
@@ -79,8 +91,9 @@ async function start(tabId: number, tabTitle: string): Promise<StartResult> {
       settings: await loadSettings(),
     });
     await setBadge('REC');
-    // Ask the page for subtitles it already found. Fails on sites without an adapter.
-    chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => void noteMissingScript(tabId));
+    // Ask the page for subtitles it already found. Fails on sites without an adapter, and on
+    // pages whose scripts are stale, which are refreshed.
+    chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => void refreshStalePage(tabId).catch(() => {}));
     return { error: null };
   } catch (err) {
     console.error('start failed', err);
@@ -122,6 +135,16 @@ chrome.storage.onChanged.addListener((changes, area) => {
     const settings = await loadSettings();
     await sendToOffscreen({ target: 'offscreen', type: 'settings', settings }, 1);
   })().catch(() => {});
+});
+
+// A captured page that loads again (a refresh, or opening another page in the tab) has new
+// scripts that do not know the tab is captured, so tell them.
+chrome.tabs.onUpdated.addListener((tabId, info) => {
+  if (info.status !== 'complete') return;
+  void (async () => {
+    const s = await getSession();
+    if (s && s.tabId === tabId) chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => {});
+  })();
 });
 
 chrome.tabs.onRemoved.addListener((tabId) => {

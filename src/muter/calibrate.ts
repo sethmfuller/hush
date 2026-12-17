@@ -112,6 +112,8 @@ export class SubtitleSync {
   private active: SubSet | null = null;
   /** Lines read off the screen as they appear. Used when no file fits. */
   private screen: SubSet | null = null;
+  /** A new title started before its file arrived, so the next file to arrive is taken as its own. */
+  private takeNext = false;
 
   constructor(private maxSets = 6, private maxMisses = 8) {}
 
@@ -121,7 +123,25 @@ export class SubtitleSync {
     this.sets.push(set);
     if (this.sets.length > this.maxSets) this.sets.splice(this.sets.findIndex((s) => s !== this.active), 1);
     // A confirmed file stays active until another one matches the audio.
-    if (!this.active || !this.active.est.estimate.locked || this.active.misses >= this.maxMisses) this.active = set;
+    if (this.takeNext || !this.active || !this.active.est.estimate.locked || this.active.misses >= this.maxMisses) this.active = set;
+    this.takeNext = false;
+  }
+
+  /**
+   * The page started playing another title, such as the next episode. The active file belonged
+   * to the old one, so the newest file that arrived after it takes over (a prefetched next
+   * episode), or else the next file to arrive does. Matching speech still corrects a wrong guess.
+   */
+  newTitle(): void {
+    const newer = this.sets.slice(this.active ? this.sets.indexOf(this.active) + 1 : 0);
+    if (this.active) this.active.misses = this.maxMisses;
+    const next = newer.at(-1);
+    if (next) {
+      this.active = next;
+      next.misses = 0;
+    }
+    this.takeNext = !next;
+    this.screen = null; // its lines were timed on the old title's clock
   }
 
   /** Add a line that has just appeared on screen. */
@@ -157,6 +177,8 @@ export class SubtitleSync {
       if (o !== null || fitsCues(s.cues, words, s.est.estimate.offset)) s.misses = 0;
       else s.misses++;
     }
+    // The file in use fits the speech after all, so the title did not change.
+    if (this.active?.misses === 0) this.takeNext = false;
     if (this.active && this.active.misses >= 3) {
       const better = this.sets.find((s) => s !== this.active && s.misses === 0 && s.est.estimate.locked);
       if (better) this.active = better;
@@ -167,6 +189,7 @@ export class SubtitleSync {
     this.sets = [];
     this.active = null;
     this.screen = null;
+    this.takeNext = false;
   }
 
   get cues(): Cue[] {
