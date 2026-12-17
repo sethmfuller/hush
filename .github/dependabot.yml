@@ -17,6 +17,3 @@ updates:
       dev-dependencies:
         dependency-type: development
         update-types: [minor, patch]
-    ignore:
-      # build.mjs patches its source, so update it by hand and check the patches still apply.
-      - dependency-name: vosk-browser

@@ -12,12 +12,14 @@ export interface PlanConfig {
   delaySec: number;
   /** Extra mute before and after each word. */
   padSec: number;
-  /** Untimed (partial) results: the word ended between latencyMin and latencyMax seconds ago. Measured on Vosk: ~0.2 to 0.9 s. */
+  /** Timed words: extra mute on each side, because their times are estimates (see sherpa-words.ts). */
+  timedSlackSec: number;
+  /** Untimed words: the word ended between latencyMin and latencyMax seconds ago. The recognizer times every word, so this is a fallback. */
   latencyMinSec: number;
   latencyMaxSec: number;
 }
 
-export const DEFAULT_PLAN: Omit<PlanConfig, 'delaySec' | 'padSec'> = { latencyMinSec: 0.2, latencyMaxSec: 0.9 };
+export const DEFAULT_PLAN: Omit<PlanConfig, 'delaySec' | 'padSec'> = { timedSlackSec: 0.15, latencyMinSec: 0.4, latencyMaxSec: 1.0 };
 
 /** Rough spoken length of a word, or of a phrase's words added up, from their letter counts. */
 export function wordDurationEstimate(text: string): number {
@@ -35,8 +37,8 @@ export function planMuteWindow(word: RecWord, now: number, cfg: PlanConfig): Pla
   let from: number;
   let to: number;
   if (word.start !== undefined && word.end !== undefined) {
-    from = word.start + cfg.delaySec - cfg.padSec;
-    to = word.end + cfg.delaySec + cfg.padSec;
+    from = word.start + cfg.delaySec - cfg.padSec - cfg.timedSlackSec;
+    to = word.end + cfg.delaySec + cfg.padSec + cfg.timedSlackSec;
   } else {
     const dur = wordDurationEstimate(word.text);
     from = now - cfg.latencyMaxSec - dur + cfg.delaySec - cfg.padSec;

@@ -10,16 +10,13 @@ on:
       tag:
         description: Release tag to create (must not exist yet)
         required: true
-  push:
-    branches: [claude/peaceful-pasteur-98ndcw]
-    paths: [wasm/**, .github/workflows/recognizer-assets.yml]
 
 permissions:
   contents: write
 
 env:
   MODEL: sherpa-onnx-streaming-zipformer-en-2023-06-26
-  TAG: ${{ inputs.tag || 'speech-dev' }}
+  TAG: ${{ inputs.tag }}
 
 jobs:
   build:
@@ -29,7 +26,6 @@ jobs:
       - uses: actions/checkout@v7
 
       - name: Refuse an existing tag
-        if: github.event_name == 'workflow_dispatch'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -65,9 +61,5 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes="Speech recognizer (sherpa-onnx, built by wasm/build.sh at $GITHUB_SHA) and the $MODEL model, for build.mjs."
-          if gh release view "$TAG" > /dev/null 2>&1; then
-            gh release upload "$TAG" out/* --clobber
-          else
-            gh release create "$TAG" out/* --prerelease --latest=false --target "$GITHUB_SHA" --title "$TAG" --notes "$notes"
-          fi
+          gh release create "$TAG" out/* --prerelease --latest=false --target "$GITHUB_SHA" --title "$TAG" --notes "$notes"
           cat out/SHA256SUMS

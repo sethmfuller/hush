@@ -10,7 +10,7 @@ import { StartedMutes } from '../muter/started';
 import { buildMediaWindows, type MediaWindow } from '../muter/subtitles';
 import { cueFromCaption } from '../prime/captions';
 import { LinearResampler } from '../recognizer/resample';
-import { VoskRecognizer, VOSK_RATE } from '../recognizer/vosk';
+import { SherpaRecognizer, SPEECH_RATE } from '../recognizer/sherpa';
 import type { Recognizer } from '../recognizer/types';
 
 // Graph:
@@ -19,8 +19,6 @@ import type { Recognizer } from '../recognizer/types';
 //                      \-> tap worklet -> resample 16 kHz -> Recognizer -> matcher -> mute windows -> GainNode automation
 
 declare const __TEST__: boolean;
-/** The speech model's file name, set by build.mjs. */
-declare const __MODEL_FILE__: string;
 const dbg = { blocks: 0, fed: 0, events: 0, last: '' };
 if (__TEST__) setInterval(() => console.log('[dbg]', JSON.stringify(dbg)), 2000);
 
@@ -164,7 +162,7 @@ async function startRecognizer(): Promise<void> {
   if (recognizer || !ctx) return;
   const gen = ++recognizerGen;
   status('Loading speech model…');
-  const r = new VoskRecognizer(chrome.runtime.getURL(__MODEL_FILE__));
+  const r = new SherpaRecognizer(mutedEntries(settings));
   recognizer = r;
   recognizerReady = false;
   r.onEvent((e) => onRecognizerEvent(e.kind, e.words));
@@ -190,6 +188,7 @@ function stopRecognizer(): void {
 function applySettings(next: Settings): void {
   settings = next;
   matcher.setList(compileBlocklist(mutedEntries(next)));
+  recognizer?.setWords(mutedEntries(next));
   if (!ctx || !delay) return;
   planSubtitles(true);
 }
@@ -246,7 +245,7 @@ async function startCapture(streamId: string, initial: Settings): Promise<void> 
   const tapSink = ctx.createGain();
   tapSink.gain.value = 0;
   tap.connect(tapSink).connect(ctx.destination);
-  resampler = new LinearResampler(ctx.sampleRate, VOSK_RATE);
+  resampler = new LinearResampler(ctx.sampleRate, SPEECH_RATE);
   tap.port.onmessage = (ev: MessageEvent<{ samples: Float32Array; endTime: number }>) => {
     dbg.blocks++;
     if (!recognizer || !recognizerReady || !resampler) return;

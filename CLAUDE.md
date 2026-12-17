@@ -18,7 +18,9 @@ npx vitest run -t "part of a test name"    # one test
 
 Build env vars: `OUT=<dir>` changes the output folder (it is deleted first); `TEST_BUILD=1` sets `__TEST__`, which exposes a start/stop toggle as `__onClick` on the service worker and adds debug logging.
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, lint, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `package.json`, fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out. Dependabot (`.github/dependabot.yml`) opens weekly update PRs for actions and npm packages, except `vosk-browser`.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, lint, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `package.json`, fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out. Dependabot (`.github/dependabot.yml`) opens weekly update PRs for actions and npm packages.
+
+`recognizer-assets.yml` (run by hand with a new `tag`) builds the speech recognizer and publishes it with the model as a GitHub pre-release; see Build gotchas.
 
 The version lives only in `package.json`: `public/manifest.json` must not set one, and `build.mjs` adds it to `dist/manifest.json`. Bump it with `npm version <x.y.z> --no-git-tag-version` so `package-lock.json` follows.
 
@@ -42,7 +44,7 @@ Audio graph: the stream goes through DelayNode then GainNode to the output. It i
 
 `subtitlesActive()` in `offscreen.ts` picks the mode. Subtitles are always tried first and there is no setting to turn them off; live is the fallback:
 
-- **Live**: audio is delayed (`delaySec`). Recognizer words go through `WordMatcher` then `planMuteWindow`. Vosk partial results have no timestamps, so their windows are estimated from measured latency; final results are timed.
+- **Live**: audio is delayed (`delaySec`). Recognizer words go through `WordMatcher` then `planMuteWindow`. The recognizer (sherpa-onnx streaming Zipformer, in `src/recognizer/sherpa*.ts`) gives timed words in partial and final results; `sherpa-words.ts` corrects for its timestamps landing late, and `planMuteWindow` adds `timedSlackSec` because they are still estimates. Untimed words would fall back to an estimate from measured latency. The muted list is passed to the recognizer as hotwords (`setWords`), which raises recall over music; a higher `HOTWORDS_SCORE` than 2 gave more false alarms.
 - **Subtitles**: no delay. `subtitles.ts` estimates word positions within cues (YouTube's auto-generated captions give real ones, in `Cue.starts`) and always mutes words the captions censor (`MASKED`), and `mediaclock.ts` maps them to audio time. The recognizer keeps running, but only so `SubtitleSync` (`calibrate.ts`) can compare speech with cue text, correct the offset, choose between several loaded files, and fall back to on-screen captions (`caption` messages from `content.ts`), then to live mode, when they do not match.
 
 Both modes produce `MuteWindow`s, which `automation.ts` turns into gain events. Automation is cancelled and rebuilt from the full window list on each change. Lengthening the delay replays audio already heard, so `refreshDelay` mutes the repeat (`planDelayChange` in `src/muter/session.ts`, which also holds mode selection, the popup's subtitle status text and the `Snapshot` reducer).
@@ -67,13 +69,13 @@ Most timing bugs come from mixing these:
 
 ## Build gotchas
 
-- Extension pages forbid eval and Blob workers, so `build.mjs` patches `vosk-browser`: it extracts the worker to `dist/vosk-worker.js` and replaces Emscripten's `new Function` code. It throws if the library's source no longer matches, so expect to revisit the patches when upgrading `vosk-browser`.
+- The recognizer is sherpa-onnx compiled to WebAssembly by `wasm/build.sh` (pinned sherpa-onnx and Emscripten versions; `wasm/hush-asr.c` sets the recognizer config). It is linked with `-sDYNAMIC_EXECUTION=0` because extension pages forbid eval, and runs in a module worker, `dist/sherpa-worker.js`, which loads `hush-asr.js` and writes the model files into the Emscripten file system. The build needs GitHub archive downloads, so it runs in the `recognizer-assets.yml` workflow, not locally.
 - Content scripts are bundled separately as IIFEs; everything else is ESM. A new entry point must be added to the matching list in `build.mjs`.
-- The Vosk model is not in git. `build.mjs` downloads it from the `vosk-model-small-en-us-0.15` pre-release on GitHub into `.cache/` (gitignored), checks its SHA-256 and copies it into `dist/`; esbuild passes its file name to `offscreen.ts` as `__MODEL_FILE__`. `MODEL_URL=<url>` downloads from elsewhere. To change models, upload the new file to a release and update `MODEL` in `build.mjs`. Older commits still hold the old model, so the clone stays large unless history is rewritten.
+- The WebAssembly and the model are not in git. `build.mjs` downloads each file in `SPEECH` from the release in `SPEECH_URL` into `.cache/speech/` (gitignored), checks its SHA-256 and copies it into `dist/` (model files under `dist/speech/`). Setting `SPEECH_URL=<url>` downloads from elsewhere. To change the recognizer or model, run `recognizer-assets.yml` with a new tag, then update `SPEECH_URL` and the hashes (the release's `SHA256SUMS` lists them). Older commits still hold the old Vosk model, so the clone stays large unless history is rewritten.
 - The offscreen document is created with reason `USER_MEDIA` only, because Chrome closes `AUDIO_PLAYBACK` documents after 30 s of silence.
 
 ## Other
 
-- Vosk was chosen in a benchmark against Whisper tiny and Moonshine tiny: it had the lowest median latency (about 0.3 s, against 0.8 s or more) at similar accuracy. The benchmark code is in git history at `d895a14`, under `spike/`.
+- sherpa-onnx's streaming Zipformer (2023-06-26, int8) replaced Vosk small after a benchmark of blocked words in speech over music: with hotwords it caught 58/50/40/23 of 82 at clean/10/5/0 dB, against Vosk's 53/29/14/3, with a few more false alarms. It is slower to report a word (median 0.56 s after the word ends, against 0.3 s), which fits inside the 1.5 s delay. Larger Vosk and NeMo streaming models were also tried and were slower or less accurate. The first benchmark, of Vosk against Whisper tiny and Moonshine tiny, is in git history at `d895a14`, under `spike/`.
 - `README.md` is for users and new contributors; keep architecture detail in this file. Prime Video support has been tested on the live site. YouTube has been tested on the live player with substitute caption files only: YouTube sends automated browsers empty ones.
 - Tuning results (Chromium, synthetic speech over music, 1.5 s delay): all six test words were fully muted at 10 dB, five of six at 0 dB. Each live mute is about 1.3 s wide; less delay or padding trims that but risks leaks.

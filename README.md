@@ -80,7 +80,7 @@ On YouTube, subtitles work on videos and Shorts, not live streams. During ads, H
 
 ## How it works
 
-Hush captures the tab's audio, delays it, and passes an undelayed copy to [Vosk](https://alphacephei.com/vosk/), a speech recognizer that runs in the browser through [vosk-browser](https://github.com/ccoreilly/vosk-browser). When it hears a blocked word, it silences the delayed audio at the right moment. With subtitles, it schedules mutes from their timing and uses speech recognition to check that they line up.
+Hush captures the tab's audio, delays it, and passes an undelayed copy to [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx), a speech recognizer that runs in the browser as WebAssembly, listening out for the words on your list. When it hears a blocked word, it silences the delayed audio at the right moment. With subtitles, it schedules mutes from their timing and uses speech recognition to check that they line up.
 
 | Folder | Contents |
 | --- | --- |
@@ -112,4 +112,4 @@ Please keep real blocked words out of tests and issues. The built-in list in `sr
 
 Hush is released under the [MIT License](LICENSE).
 
-Speech recognition is by [Vosk](https://github.com/alphacep/vosk-api) and its small English model, both from Alpha Cephei, running in the browser through [vosk-browser](https://github.com/ccoreilly/vosk-browser) by Ciaran O'Reilly. All three are licensed under Apache 2.0; see [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt).
+Speech recognition is by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and a streaming Zipformer English model, both from the k2-fsa project and licensed under Apache 2.0, running on [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT). See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) for these and the other libraries built into the recognizer.
