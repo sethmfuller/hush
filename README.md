@@ -42,6 +42,8 @@ The first build downloads the speech model (about 40 MB) into `.cache/`. Then lo
 2. Press **Start**. You can close the popup and muting continues.
 3. To stop, open the popup and press **Stop**, or close the tab.
 
+**How Hush works**, at the bottom of the popup, opens a guide to where Hush works and how to use it. It also opens once when you first install Hush.
+
 To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list. An entry can be a phrase of up to six words, such as `oh my gosh`.
 
 ### Spoilers

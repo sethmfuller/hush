@@ -107,6 +107,10 @@ $('toggle').addEventListener('click', () => {
   else void start();
 });
 $('switchTab').addEventListener('click', () => void start());
+$('guide').addEventListener('click', () => {
+  void chrome.tabs.create({ url: chrome.runtime.getURL('guide.html') });
+  window.close();
+});
 
 // ---- word lists ----
 // Every change is saved at once, because the popup can close at any moment.
