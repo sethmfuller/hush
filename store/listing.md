@@ -1,0 +1,89 @@
+# Chrome Web Store listing
+
+Everything needed to submit Hush to the Chrome Web Store, in the order the developer dashboard asks for it. Upload the `hush-<version>.zip` from the latest [release](https://github.com/sethmfuller/hush/releases/latest).
+
+The store takes the extension's name and summary from `public/manifest.json`: the summary is its `description`, at most 132 characters.
+
+## Store listing tab
+
+**Description**
+
+```
+Hush mutes the words you choose in a browser tab's audio, such as profanity in a movie or a show. Speech is recognized on your computer, so audio never leaves it.
+
+HOW IT WORKS
+• Works on most sites with sound. Hush plays the audio about 1.5 seconds behind the video, which gives it time to hear a word before you do.
+• No delay on Prime Video and YouTube when subtitles are available. Hush reads them to mute each word right on time, and blanks the word in the on-screen captions too.
+• Your own word list. A list of common profanity and slurs is included. Add or remove words and phrases, with * as a wildcard.
+• Spoiler muting. Behind on a show or a game? Add team names, character names or phrases like "who wins", and Hush mutes them until you switch spoilers off.
+
+PRIVATE BY DESIGN
+• Speech recognition runs inside the extension, on your computer.
+• Hush has no servers, no accounts, no analytics and no ads.
+• Audio is never recorded, stored or sent anywhere.
+
+HOW TO USE IT
+1. Open the tab with the video.
+2. Click the Hush icon and press Start.
+3. Watch as usual. Hush keeps running when you close the popup, and the popup shows how many words it has muted.
+
+GOOD TO KNOW
+• English only for now.
+• Some words can still get through, especially over loud music or sound effects, and each mute covers a little of the speech around the word.
+• Subtitle support relies on how the Prime Video and YouTube players work today, and could break if they change.
+
+Hush is free and open source: https://github.com/sethmfuller/hush
+Hush is not affiliated with Amazon, Prime Video, Google or YouTube.
+```
+
+**Category:** Entertainment
+
+**Language:** English
+
+**Graphic assets** (in this folder):
+
+| Field | File | Size |
+| --- | --- | --- |
+| Store icon | `public/icons/icon-128.png` | 128 × 128 |
+| Screenshots | `screenshot-1-subtitles.png`, `screenshot-2-any-site.png`, `screenshot-3-spoilers.png` | 1280 × 800 |
+| Small promo tile | `promo-small-440x280.png` | 440 × 280 |
+
+The screenshots show the real popup running on a test page with made-up dialogue. The video scenes are drawn, not taken from any service, and the muted words and spoilers in them are harmless stand-ins.
+
+**Official URL:** none. **Homepage URL:** `https://github.com/sethmfuller/hush`. **Support URL:** `https://github.com/sethmfuller/hush/issues`
+
+## Privacy tab
+
+**Single purpose**
+
+```
+Hush mutes words the user chooses in the audio of a browser tab, such as profanity in a video.
+```
+
+**Permission justifications**
+
+| Permission | Justification |
+| --- | --- |
+| `tabCapture` | Captures the audio of the tab the user starts Hush on, so it can recognize speech on the device and play the audio back with the chosen words muted. |
+| `offscreen` | Captured audio is processed with Web Audio and an on-device speech recognizer, which must keep running after the popup closes. Chrome requires an offscreen document for this. |
+| `storage` | Saves the user's blocked words, spoilers and settings on the device, and the tab Hush is running on so the popup can show it. |
+| `activeTab` | Hush starts only on the tab where the user opened the popup and pressed Start, and shows that tab's title. |
+| Host permissions (Prime Video, Amazon and YouTube pages) | Content scripts read the subtitle text those video players load and the video's playback position, so words are muted on time without delaying the audio, and they blank muted words in on-screen captions. Prime Video plays on primevideo.com and on Amazon's regional sites. Nothing is sent off the device. |
+
+**Remote code:** No, I am not using remote code. (All code, including the WebAssembly speech recognizer and its model, is in the package.)
+
+**Data usage:** check none of the data types. Hush processes tab audio and subtitle text only on the device and transmits nothing, so it collects no user data. Then tick all three certifications.
+
+**Privacy policy URL:** `https://github.com/sethmfuller/hush/blob/main/PRIVACY.md`
+
+## Distribution tab
+
+**Payments:** free. **Visibility:** Public (or Unlisted to try it first). **Regions:** all.
+
+## Submitting
+
+1. Register at https://chrome.google.com/webstore/devconsole (one-time $5 fee).
+2. Choose **Add new item** and upload the release zip.
+3. Fill in the three tabs above, then **Submit for review**. Review can take from a day to a few weeks. Extensions that capture tab audio and run on specific sites may get a closer look.
+
+To publish an update later, upload the new release zip on the item's **Package** tab and submit it for review.

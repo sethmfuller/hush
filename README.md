@@ -114,6 +114,6 @@ Please keep real blocked words out of tests and issues. The built-in list in `sr
 
 ## License and credits
 
-Hush is released under the [MIT License](LICENSE).
+Hush is released under the [MIT License](LICENSE). Its [privacy policy](PRIVACY.md) explains what it handles: in short, nothing leaves your computer.
 
 Speech recognition is by [sherpa-onnx](https://github.com/k2-fsa/sherpa-onnx) and a streaming Zipformer English model, both from the k2-fsa project and licensed under Apache 2.0, running on [ONNX Runtime](https://github.com/microsoft/onnxruntime) (MIT). See [THIRD_PARTY_NOTICES.txt](THIRD_PARTY_NOTICES.txt) for these and the other libraries built into the recognizer.

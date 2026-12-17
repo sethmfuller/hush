@@ -1,0 +1,33 @@
+# Hush privacy policy
+
+_Last updated: December 17, 2026_
+
+Hush is a Chrome extension that mutes words you choose in a browser tab's audio. It is built so that what you watch and hear stays on your computer.
+
+## What Hush does not do
+
+- It does not send audio, speech, subtitles, your word lists or anything about what you watch to the developer or to anyone else. Hush has no servers.
+- It does not record or save audio.
+- It has no analytics, tracking, advertising or accounts, and it does not sell or share data.
+
+## What Hush handles, and where it stays
+
+**Tab audio.** When you press Start, Hush captures the audio of that tab only. It recognizes speech on your computer, with a speech recognizer that is part of the extension, and plays the audio back with the words you chose muted. Audio is processed in memory while Hush is running and is never stored or sent anywhere. Hush stops capturing when you press Stop or close the tab.
+
+**Subtitles and captions on Prime Video and YouTube.** On these sites, Hush reads the subtitle or caption text that the video player uses, so it can mute words on time, and it blanks muted words in the captions shown on screen. On Prime Video, it may download the English subtitle file from Amazon's servers, the same file the player offers. On YouTube, it may ask the player to load the English caption track. This text is used on your computer while the page is open and is never stored or sent anywhere else.
+
+**Your settings.** Your blocked words, spoilers and settings are saved in Chrome's storage on your computer. Hush keeps a note of the tab it is running on in Chrome's session storage, which is cleared when Chrome closes.
+
+**Links.** The "Buy me a burger" link in the popup opens the developer's Buy Me a Coffee page only when you click it. Hush sends nothing to that site.
+
+## Permissions
+
+- **Tab capture:** to capture the audio of the tab you start Hush on.
+- **Offscreen document:** Chrome requires one to process captured audio while the popup is closed.
+- **Storage:** to save your word lists and settings.
+- **Active tab:** to start on the tab where you opened Hush, and to show its title.
+- **Access to Prime Video, Amazon and YouTube pages:** to read subtitles and the video's position there, and to blank muted words in captions.
+
+## Changes and contact
+
+If this policy changes, the new version will be published here with a new date. Questions are welcome as an issue at https://github.com/sethmfuller/hush/issues.
