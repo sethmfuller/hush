@@ -9,7 +9,7 @@ const watch = process.argv.includes('--watch');
 // The speech recognizer (built by wasm/build.sh) and its model are too big to keep in git. The
 // recognizer-assets workflow publishes them as a release; they are downloaded once into .cache/
 // and checked against these hashes. To change them, run that workflow and update this list.
-const SPEECH_URL = process.env.SPEECH_URL ?? 'https://github.com/sethmfuller/hush/releases/download/speech-dev';
+const SPEECH_URL = process.env.SPEECH_URL ?? 'https://github.com/sethmfuller/hush/releases/download/speech-zipformer-en-2023-06-26';
 const SPEECH = [
   // [file in the release, path in dist/, SHA-256]
   ['hush-asr.js', 'hush-asr.js', '6e6bdea60f8702c1d011aa15a87ac555a73e8292750dfb19c3e8ba21878fe9ca'],
