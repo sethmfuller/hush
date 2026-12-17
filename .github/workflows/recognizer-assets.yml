@@ -1,0 +1,73 @@
+name: Recognizer assets
+
+# Builds the speech recognizer (wasm/build.sh) and gathers the speech model, then publishes
+# them as a pre-release that build.mjs downloads from. Run by hand from the Actions tab when
+# the recognizer or the model changes, then update SPEECH in build.mjs with the new hashes
+# printed at the end.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release tag to create (must not exist yet)
+        required: true
+  push:
+    branches: [claude/peaceful-pasteur-98ndcw]
+    paths: [wasm/**, .github/workflows/recognizer-assets.yml]
+
+permissions:
+  contents: write
+
+env:
+  MODEL: sherpa-onnx-streaming-zipformer-en-2023-06-26
+  TAG: ${{ inputs.tag || 'speech-dev' }}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Refuse an existing tag
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "::error::Release $TAG already exists"
+            exit 1
+          fi
+
+      - name: Build the recognizer
+        run: OUT=out ./wasm/build.sh
+
+      - name: Get the speech model
+        run: |
+          curl -fsSL "https://github.com/k2-fsa/sherpa-onnx/releases/download/asr-models/$MODEL.tar.bz2" | tar xj
+          m=$MODEL
+          cp "$m/encoder-epoch-99-avg-1-chunk-16-left-128.int8.onnx" out/encoder.onnx
+          cp "$m/decoder-epoch-99-avg-1-chunk-16-left-128.onnx" out/decoder.onnx
+          cp "$m/joiner-epoch-99-avg-1-chunk-16-left-128.int8.onnx" out/joiner.onnx
+          cp "$m/tokens.txt" out/tokens.txt
+          # Hotwords are split into word pieces with this vocabulary.
+          pip install --quiet sentencepiece==0.2.1
+          python3 - "$m/bpe.model" out/bpe.vocab <<'EOF'
+          import sys, sentencepiece as spm
+          sp = spm.SentencePieceProcessor(model_file=sys.argv[1])
+          with open(sys.argv[2], 'w') as f:
+              for i in range(sp.get_piece_size()):
+                  f.write(f"{sp.id_to_piece(i)}\t{sp.get_score(i)}\n")
+          EOF
+          cd out && sha256sum * | tee SHA256SUMS
+
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes="Speech recognizer (sherpa-onnx, built by wasm/build.sh at $GITHUB_SHA) and the $MODEL model, for build.mjs."
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" out/* --clobber
+          else
+            gh release create "$TAG" out/* --prerelease --latest=false --target "$GITHUB_SHA" --title "$TAG" --notes "$notes"
+          fi
+          cat out/SHA256SUMS
