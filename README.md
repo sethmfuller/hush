@@ -9,6 +9,10 @@ A Chrome extension that mutes words you choose in any tab's audio, such as profa
 
 Hush is at an early stage and supports English only. Subtitle support relies on undocumented parts of the Prime Video and YouTube players, so a change by Amazon or Google could break it.
 
+Hush is free. If it helps you, you can support its development:
+
+[![Buy me a burger](https://img.buymeacoffee.com/button-api/?text=Buy%20me%20a%20burger&emoji=%F0%9F%8D%94&slug=seth12345&button_colour=FFDD00&font_colour=000000&font_family=Cookie&outline_colour=000000&coffee_colour=ffffff)](https://www.buymeacoffee.com/seth12345)
+
 ## Install
 
 You need Chrome 116 or later. Hush isn't in the Chrome Web Store yet, so you load it as an unpacked extension.

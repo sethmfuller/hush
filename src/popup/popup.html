@@ -73,6 +73,9 @@
   .reset { margin-top: 8px; padding: 0; color: var(--teal); font-size: 12px; font-weight: 600; }
   .reset:hover { text-decoration: underline; }
   .reset.confirm { color: var(--warn); }
+  footer { margin-top: 12px; text-align: center; }
+  #support { display: inline-block; padding: 5px 14px; border: 1.5px solid #000; border-radius: 10px; background: #ffdd00; color: #000; font-weight: 650; text-decoration: none; }
+  #support:hover { filter: brightness(1.06); }
   @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 
@@ -125,5 +128,8 @@
     <button class="reset" type="button"></button>
   </div>
 </details>
+<footer>
+  <a id="support" href="https://www.buymeacoffee.com/seth12345" target="_blank" rel="noopener">🍔 Buy me a burger</a>
+</footer>
 <script type="module" src="popup.js"></script>
 </html>
