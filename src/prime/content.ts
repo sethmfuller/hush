@@ -23,7 +23,9 @@ function send(msg: Message): void {
 window.addEventListener('message', (e: MessageEvent<unknown>) => {
   const d = pageData(e, 'hush');
   if (!d) return;
-  if (d.type === 'note') {
+  if (d.type === 'fs-call') {
+    send({ target: 'background', type: 'page-log', text: `player called ${String(d.text).slice(0, 120)}` });
+  } else if (d.type === 'note') {
     note = String(d.text).slice(0, 200);
     send({ target: 'background', type: 'subs-note', text: note });
   } else if (d.type === 'subtitle' && typeof d.text === 'string') {
@@ -93,7 +95,12 @@ const timer = setInterval(tick, 250);
 
 // Chrome does not always tell the extension when a captured tab goes fullscreen, so report it from
 // the page. The service worker ignores this unless the tab is being captured.
-document.addEventListener('fullscreenchange', () => send({ target: 'background', type: 'page-fullscreen', on: document.fullscreenElement !== null }));
+document.addEventListener('fullscreenchange', () => {
+  const el = document.fullscreenElement;
+  send({ target: 'background', type: 'page-fullscreen', on: el !== null });
+  send({ target: 'background', type: 'page-log', text: `fullscreen element ${el ? el.tagName.toLowerCase() : 'none'}, page ${innerWidth}x${innerHeight}, screen ${screen.width}x${screen.height}` });
+});
+document.addEventListener('fullscreenerror', () => send({ target: 'background', type: 'page-log', text: 'fullscreen request refused' }));
 for (const ev of ['play', 'playing', 'pause', 'seeking', 'seeked', 'ratechange', 'waiting']) document.addEventListener(ev, tick, true);
 
 // ---- caption cleaning ----

@@ -68,6 +68,30 @@ window.fetch = async function (this: unknown, ...args: Parameters<typeof fetch>)
   return res;
 };
 
+// For the diagnostics log: record when the player itself enters or leaves fullscreen, to tell its
+// own exits apart from ones Chrome makes. Only the element's tag, id and class are passed along.
+const describe = (el: unknown): string => {
+  if (!(el instanceof Element)) return 'document';
+  const cls = typeof el.className === 'string' && el.className ? `.${el.className.trim().split(/\s+/).slice(0, 2).join('.')}` : '';
+  return `${el.tagName.toLowerCase()}${el.id ? `#${el.id}` : ''}${cls}`.slice(0, 80);
+};
+function watchCall<T extends object>(proto: T, name: string): void {
+  const orig = (proto as Record<string, unknown>)[name];
+  if (typeof orig !== 'function') return;
+  (proto as Record<string, unknown>)[name] = function (this: unknown, ...args: unknown[]): unknown {
+    try {
+      post({ type: 'fs-call', text: `${name} on ${describe(this)}` });
+    } catch {
+      /* never disturb the page */
+    }
+    return (orig as (...a: unknown[]) => unknown).apply(this, args);
+  };
+}
+watchCall(Element.prototype, 'requestFullscreen');
+watchCall(Element.prototype, 'webkitRequestFullscreen');
+watchCall(Document.prototype, 'exitFullscreen');
+watchCall(Document.prototype, 'webkitExitFullscreen');
+
 // However subtitles reach the player, it parses them here.
 const origParse = DOMParser.prototype.parseFromString;
 DOMParser.prototype.parseFromString = function (this: DOMParser, ...args: Parameters<DOMParser['parseFromString']>): Document {

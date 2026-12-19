@@ -189,9 +189,9 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 // the captured tab has something in fullscreen, make its window fullscreen too, and put the
 // window back afterwards. The window's earlier state is kept in storage.session, like the session.
 //
-// Two signals say the tab entered or left fullscreen: tabCapture.onStatusChanged, which Chrome
-// does not send on every platform (Chrome 159 on macOS never reports fullscreen in it), and the
-// Prime Video and YouTube content scripts, which watch the page's own fullscreenchange event.
+// Two signals say the tab entered or left fullscreen: tabCapture.onStatusChanged and, as a
+// backup, the Prime Video and YouTube content scripts, which watch the page's fullscreenchange.
+// Either may arrive first, so changes are queued.
 const FULLSCREEN_KEY = 'fullscreenWindow';
 interface SavedWindow {
   windowId: number;
@@ -262,6 +262,10 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
   if (msg.type === 'stop') void stop();
   else if (msg.type === 'page-fullscreen') {
     if (sender.tab?.id !== undefined) queueFullscreen(sender.tab.id, msg.on, 'page');
+  } else if (msg.type === 'page-log') {
+    void getSession().then((s) => {
+      if (s && s.tabId === sender.tab?.id) diagLog(`page: ${msg.text.slice(0, 200)}`);
+    });
   } else void relayFromPage({ ...msg, target: 'offscreen' }, sender.tab?.id);
   // No async response; return undefined so the channel closes.
 });
