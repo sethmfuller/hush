@@ -243,8 +243,8 @@ function diagLog(text: string): void {
 }
 
 async function windowState(windowId: number): Promise<string> {
-  const w = await chrome.windows.get(windowId).catch(() => null);
-  return w ? `${w.state ?? '?'} ${w.width ?? '?'}x${w.height ?? '?'}` : 'gone';
+  const w = await chrome.windows.get(windowId, { populate: true }).catch(() => null);
+  return w ? `#${windowId} ${w.state ?? '?'} ${w.width ?? '?'}x${w.height ?? '?'}, ${w.tabs?.length ?? '?'} tabs` : `#${windowId} gone`;
 }
 
 async function followFullscreen(tabId: number, fullscreen: boolean, source: string, size?: PageSize): Promise<void> {
