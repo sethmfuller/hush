@@ -90,6 +90,10 @@ function tick(): void {
   });
 }
 const timer = setInterval(tick, 250);
+
+// Chrome does not always tell the extension when a captured tab goes fullscreen, so report it from
+// the page. The service worker ignores this unless the tab is being captured.
+document.addEventListener('fullscreenchange', () => send({ target: 'background', type: 'page-fullscreen', on: document.fullscreenElement !== null }));
 for (const ev of ['play', 'playing', 'pause', 'seeking', 'seeked', 'ratechange', 'waiting']) document.addEventListener(ev, tick, true);
 
 // ---- caption cleaning ----

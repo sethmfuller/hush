@@ -66,6 +66,7 @@ export type ToPopup =
 export type ToBackground =
   | { target: 'background'; type: 'start'; tabId: number; tabTitle: string } // answered with a StartResult
   | { target: 'background'; type: 'stop' }
+  | { target: 'background'; type: 'page-fullscreen'; on: boolean } // from a content script: the page entered or left fullscreen
   | ({ target: 'background' } & SubtitlePayload);
 
 /** `error` is null when capture started. */

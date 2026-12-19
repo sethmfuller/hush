@@ -102,6 +102,9 @@ async function stop(): Promise<void> {
   const s = await getSession();
   if (s) chrome.tabs.sendMessage(s.tabId, { target: 'content', type: 'stopped' } satisfies Message).catch(() => {});
   await setSession(null);
+  // Leaving the window fullscreen after Hush stops would strand it there.
+  const savedWindow = (await chrome.storage.session.get(FULLSCREEN_KEY))[FULLSCREEN_KEY] as SavedWindow | undefined;
+  if (savedWindow) await restoreWindow(savedWindow).catch(() => {});
   if (await hasOffscreen()) {
     try {
       await sendToOffscreen({ target: 'offscreen', type: 'stop' }, 1);
@@ -185,6 +188,10 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 // Chrome keeps a captured tab's fullscreen inside the tab instead of filling the screen. So while
 // the captured tab has something in fullscreen, make its window fullscreen too, and put the
 // window back afterwards. The window's earlier state is kept in storage.session, like the session.
+//
+// Two signals say the tab entered or left fullscreen: tabCapture.onStatusChanged, which Chrome
+// does not send on every platform (Chrome 159 on macOS never reports fullscreen in it), and the
+// Prime Video and YouTube content scripts, which watch the page's own fullscreenchange event.
 const FULLSCREEN_KEY = 'fullscreenWindow';
 interface SavedWindow {
   windowId: number;
@@ -201,32 +208,41 @@ async function windowState(windowId: number): Promise<string> {
   return w ? `${w.state ?? '?'} ${w.width ?? '?'}x${w.height ?? '?'}` : 'gone';
 }
 
-async function followFullscreen(info: chrome.tabCapture.CaptureInfo): Promise<void> {
+async function followFullscreen(tabId: number, fullscreen: boolean, source: string): Promise<void> {
   const s = await getSession();
   const saved = (await chrome.storage.session.get(FULLSCREEN_KEY))[FULLSCREEN_KEY] as SavedWindow | undefined;
-  const wanted = info.fullscreen && info.status === 'active' && s?.tabId === info.tabId;
-  if (s) diagLog(`capture ${info.status}, fullscreen ${info.fullscreen}${s.tabId === info.tabId ? '' : ' (another tab)'}`);
+  const wanted = fullscreen && s?.tabId === tabId;
+  if (s) diagLog(`${source}: fullscreen ${fullscreen}${s.tabId === tabId ? '' : ' (another tab)'}`);
   if (wanted && !saved) {
-    const win = await chrome.windows.get((await chrome.tabs.get(info.tabId)).windowId);
+    const win = await chrome.windows.get((await chrome.tabs.get(tabId)).windowId);
     if (win.id === undefined || win.state === 'fullscreen' || !win.state) return diagLog(`window already ${win.state ?? 'unknown'}, left as is`);
     await chrome.storage.session.set({ [FULLSCREEN_KEY]: { windowId: win.id, state: win.state } satisfies SavedWindow });
     await chrome.windows.update(win.id, { state: 'fullscreen' });
     diagLog(`window ${win.state} -> fullscreen requested, now ${await windowState(win.id)}`);
-    // Chrome can undo the change a moment later; record where it settles.
-    await new Promise((r) => setTimeout(r, 1000));
-    diagLog(`window after 1 s: ${await windowState(win.id)}`);
   } else if (!wanted && saved) {
-    await chrome.storage.session.remove(FULLSCREEN_KEY);
-    await chrome.windows.update(saved.windowId, { state: saved.state }).catch(() => {}); // the window may be gone
-    diagLog(`window restored to ${saved.state}, now ${await windowState(saved.windowId)}`);
+    await restoreWindow(saved);
   }
 }
 
+async function restoreWindow(saved: SavedWindow): Promise<void> {
+  await chrome.storage.session.remove(FULLSCREEN_KEY);
+  await chrome.windows.update(saved.windowId, { state: saved.state }).catch(() => {}); // the window may be gone
+  diagLog(`window restored to ${saved.state}, now ${await windowState(saved.windowId)}`);
+}
+
+// One change at a time, so two signals for the same change cannot both save the window state.
+let fullscreenQueue = Promise.resolve();
+function queueFullscreen(tabId: number, fullscreen: boolean, source: string): void {
+  fullscreenQueue = fullscreenQueue
+    .then(() => followFullscreen(tabId, fullscreen, source))
+    .catch((err: unknown) => {
+      console.error('fullscreen', err);
+      diagLog(`fullscreen error: ${err instanceof Error ? err.message : String(err)}`);
+    });
+}
+
 chrome.tabCapture.onStatusChanged.addListener((info) => {
-  void followFullscreen(info).catch((err: unknown) => {
-    console.error('fullscreen', err);
-    diagLog(`fullscreen error: ${err instanceof Error ? err.message : String(err)}`);
-  });
+  queueFullscreen(info.tabId, info.fullscreen && info.status === 'active', `capture ${info.status}`);
 });
 
 async function relayFromPage(msg: ToOffscreen, tabId: number | undefined): Promise<void> {
@@ -244,6 +260,8 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
     return true; // answered asynchronously
   }
   if (msg.type === 'stop') void stop();
-  else void relayFromPage({ ...msg, target: 'offscreen' }, sender.tab?.id);
+  else if (msg.type === 'page-fullscreen') {
+    if (sender.tab?.id !== undefined) queueFullscreen(sender.tab.id, msg.on, 'page');
+  } else void relayFromPage({ ...msg, target: 'offscreen' }, sender.tab?.id);
   // No async response; return undefined so the channel closes.
 });
