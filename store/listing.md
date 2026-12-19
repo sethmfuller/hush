@@ -49,7 +49,7 @@ Hush is not affiliated with Amazon, Prime Video, Google or YouTube.
 | Screenshots | `screenshot-1-subtitles.png`, `screenshot-2-any-site.png`, `screenshot-3-spoilers.png` | 1280 × 800 |
 | Small promo tile | `promo-small-440x280.png` | 440 × 280 |
 
-The screenshots show the real popup running on a test page with made-up dialogue. The video scenes are drawn, not taken from any service, and the muted words and spoilers in them are harmless stand-ins.
+The screenshots show the real popup running on a test page with made-up dialogue. To redraw them after the popup changes, build into a spare folder, copy `store/screenshots/shot.html` and `shot.js` into it, and run `node store/screenshots/make.cjs <that folder> store` (needs Playwright's Chromium and the Inter font). The video scenes are drawn, not taken from any service, and the muted words and spoilers in them are harmless stand-ins.
 
 **Official URL:** none. **Homepage URL:** `https://github.com/sethmfuller/hush`. **Support URL:** `https://github.com/sethmfuller/hush/issues`
 
