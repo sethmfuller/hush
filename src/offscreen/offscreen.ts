@@ -33,7 +33,7 @@ let timer: number | undefined;
 let zeroRunMs = 0;
 
 // Kept here because the popup comes and goes during a session.
-let snapshot = emptySnapshot();
+let snapshot = emptySnapshot(Date.now());
 
 let settings: Settings = DEFAULTS;
 let matcher = new WordMatcher(compileBlocklist(mutedEntries(DEFAULTS)));
@@ -203,6 +203,8 @@ function applySettings(next: Settings): void {
 async function startCapture(streamId: string, initial: Settings): Promise<void> {
   await stopCapture();
   snapshot = emptySnapshot(Date.now());
+  // A popup that asked for the snapshot before this start is holding the old one.
+  emit({ target: 'popup', type: 'snapshot', snapshot });
   settings = { ...DEFAULTS, ...initial };
   sync.clear();
   clock = null;
@@ -349,6 +351,9 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
       break;
     case 'hello':
       emit({ target: 'popup', type: 'snapshot', snapshot });
+      break;
+    case 'log':
+      log(msg.text);
       break;
   }
 });

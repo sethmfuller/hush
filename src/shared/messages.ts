@@ -19,7 +19,8 @@ export type ToOffscreen =
   | { target: 'offscreen'; type: 'start'; streamId: string; settings: Settings }
   | { target: 'offscreen'; type: 'settings'; settings: Settings }
   | { target: 'offscreen'; type: 'stop' }
-  | { target: 'offscreen'; type: 'hello' }; // the popup opened and asks for a snapshot
+  | { target: 'offscreen'; type: 'hello' } // the popup opened and asks for a snapshot
+  | { target: 'offscreen'; type: 'log'; text: string }; // from the service worker, for the diagnostics log
 
 export interface SubsStatus {
   /** How words are being muted right now: from subtitle timing, or live recognition with delayed audio. */
@@ -65,6 +66,8 @@ export type ToPopup =
 export type ToBackground =
   | { target: 'background'; type: 'start'; tabId: number; tabTitle: string } // answered with a StartResult
   | { target: 'background'; type: 'stop' }
+  | { target: 'background'; type: 'page-fullscreen'; on: boolean; pageHeight: number; screenHeight: number } // from a content script: the page entered or left fullscreen
+  | { target: 'background'; type: 'page-log'; text: string } // from a content script, for the diagnostics log of the captured tab
   | ({ target: 'background' } & SubtitlePayload);
 
 /** `error` is null when capture started. */
