@@ -66,7 +66,7 @@ export type ToPopup =
 export type ToBackground =
   | { target: 'background'; type: 'start'; tabId: number; tabTitle: string } // answered with a StartResult
   | { target: 'background'; type: 'stop' }
-  | { target: 'background'; type: 'page-fullscreen'; on: boolean } // from a content script: the page entered or left fullscreen
+  | { target: 'background'; type: 'page-fullscreen'; on: boolean; pageHeight: number; screenHeight: number } // from a content script: the page entered or left fullscreen
   | { target: 'background'; type: 'page-log'; text: string } // from a content script, for the diagnostics log of the captured tab
   | ({ target: 'background' } & SubtitlePayload);
 

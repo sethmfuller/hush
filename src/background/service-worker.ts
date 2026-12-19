@@ -194,10 +194,35 @@ chrome.tabs.onRemoved.addListener((tabId) => {
 // Two signals say the tab entered or left fullscreen: tabCapture.onStatusChanged and, as a
 // backup, the Prime Video and YouTube content scripts, which watch the page's fullscreenchange.
 // Either may arrive first, so changes are queued.
+//
+// A window that is already fullscreen is not always enough. On macOS with "Always Show Toolbar in
+// Full Screen" on, Chrome keeps the tab strip and toolbar above the page, and a captured tab's
+// fullscreen does not hide them, so the video stays below them. Fullscreen that an extension asks
+// for hides them, so when the page reports that it is smaller than the screen, the window leaves
+// fullscreen and enters it again at the extension's request ("re-entered").
 const FULLSCREEN_KEY = 'fullscreenWindow';
 interface SavedWindow {
   windowId: number;
   state: `${chrome.windows.WindowState}`;
+  /** The window was already fullscreen and was re-entered. It is left fullscreen afterwards. */
+  reentered?: boolean;
+}
+
+/** Page and screen heights from a content script, in CSS pixels. */
+interface PageSize {
+  pageHeight: number;
+  screenHeight: number;
+}
+
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
+
+/** Waits up to `ms` for the window's state to satisfy `ok`; macOS animates fullscreen changes. */
+async function waitForState(windowId: number, ok: (state: string | undefined) => boolean, ms = 2000): Promise<void> {
+  for (let waited = 0; waited < ms; waited += 100) {
+    const w = await chrome.windows.get(windowId).catch(() => null);
+    if (!w || ok(w.state)) return;
+    await sleep(100);
+  }
 }
 
 /** Adds a line to the diagnostics log, which the offscreen document keeps. */
@@ -210,7 +235,7 @@ async function windowState(windowId: number): Promise<string> {
   return w ? `${w.state ?? '?'} ${w.width ?? '?'}x${w.height ?? '?'}` : 'gone';
 }
 
-async function followFullscreen(tabId: number, fullscreen: boolean, source: string): Promise<void> {
+async function followFullscreen(tabId: number, fullscreen: boolean, source: string, size?: PageSize): Promise<void> {
   const s = await getSession();
   const saved = (await chrome.storage.session.get(FULLSCREEN_KEY))[FULLSCREEN_KEY] as SavedWindow | undefined;
   const wanted = fullscreen && s?.tabId === tabId;
@@ -220,7 +245,20 @@ async function followFullscreen(tabId: number, fullscreen: boolean, source: stri
   }
   if (wanted && !saved) {
     const win = await chrome.windows.get((await chrome.tabs.get(tabId)).windowId);
-    if (win.id === undefined || win.state === 'fullscreen' || !win.state) return diagLog(`window already ${win.state ?? 'unknown'}, left as is`);
+    if (win.id === undefined || !win.state) return diagLog('window unknown, left as is');
+    if (win.state === 'fullscreen') {
+      // Only the content scripts can say whether the page fills the screen.
+      if (!size) return diagLog('window already fullscreen; waiting for the page to report its size');
+      if (size.pageHeight >= size.screenHeight - 2) return diagLog('window already fullscreen and the page fills the screen');
+      await chrome.storage.session.set({ [FULLSCREEN_KEY]: { windowId: win.id, state: win.state, reentered: true } satisfies SavedWindow });
+      diagLog(`page ${size.pageHeight} px high on a ${size.screenHeight} px screen: re-entering fullscreen`);
+      await chrome.windows.update(win.id, { state: 'normal' });
+      await waitForState(win.id, (st) => st !== 'fullscreen');
+      await sleep(300); // macOS ignores a new fullscreen request while the last change is still animating
+      await chrome.windows.update(win.id, { state: 'fullscreen' });
+      await waitForState(win.id, (st) => st === 'fullscreen');
+      return diagLog(`window re-entered fullscreen, now ${await windowState(win.id)}`);
+    }
     await chrome.storage.session.set({ [FULLSCREEN_KEY]: { windowId: win.id, state: win.state } satisfies SavedWindow });
     await chrome.windows.update(win.id, { state: 'fullscreen' });
     diagLog(`window ${win.state} -> fullscreen requested, now ${await windowState(win.id)}`);
@@ -231,15 +269,17 @@ async function followFullscreen(tabId: number, fullscreen: boolean, source: stri
 
 async function restoreWindow(saved: SavedWindow): Promise<void> {
   await chrome.storage.session.remove(FULLSCREEN_KEY);
+  // It was fullscreen before and still is. Leaving and re-entering would only animate twice.
+  if (saved.reentered) return diagLog(`window left fullscreen as it was, now ${await windowState(saved.windowId)}`);
   await chrome.windows.update(saved.windowId, { state: saved.state }).catch(() => {}); // the window may be gone
   diagLog(`window restored to ${saved.state}, now ${await windowState(saved.windowId)}`);
 }
 
 // One change at a time, so two signals for the same change cannot both save the window state.
 let fullscreenQueue = Promise.resolve();
-function queueFullscreen(tabId: number, fullscreen: boolean, source: string): void {
+function queueFullscreen(tabId: number, fullscreen: boolean, source: string, size?: PageSize): void {
   fullscreenQueue = fullscreenQueue
-    .then(() => followFullscreen(tabId, fullscreen, source))
+    .then(() => followFullscreen(tabId, fullscreen, source, size))
     .catch((err: unknown) => {
       console.error('fullscreen', err);
       diagLog(`fullscreen error: ${err instanceof Error ? err.message : String(err)}`);
@@ -266,7 +306,7 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
   }
   if (msg.type === 'stop') void stop();
   else if (msg.type === 'page-fullscreen') {
-    if (sender.tab?.id !== undefined) queueFullscreen(sender.tab.id, msg.on, 'page');
+    if (sender.tab?.id !== undefined) queueFullscreen(sender.tab.id, msg.on, 'page', { pageHeight: msg.pageHeight, screenHeight: msg.screenHeight });
   } else if (msg.type === 'page-log') {
     void getSession().then((s) => {
       if (s && s.tabId === sender.tab?.id) diagLog(`page: ${msg.text.slice(0, 200)}`);

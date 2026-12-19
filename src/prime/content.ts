@@ -97,7 +97,7 @@ const timer = setInterval(tick, 250);
 // the page. The service worker ignores this unless the tab is being captured.
 document.addEventListener('fullscreenchange', () => {
   const el = document.fullscreenElement;
-  send({ target: 'background', type: 'page-fullscreen', on: el !== null });
+  send({ target: 'background', type: 'page-fullscreen', on: el !== null, pageHeight: innerHeight, screenHeight: screen.height });
   send({ target: 'background', type: 'page-log', text: `fullscreen element ${el ? el.tagName.toLowerCase() : 'none'}, page ${innerWidth}x${innerHeight}, screen ${screen.width}x${screen.height}` });
 });
 document.addEventListener('fullscreenerror', () => send({ target: 'background', type: 'page-log', text: 'fullscreen request refused' }));
