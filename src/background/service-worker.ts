@@ -208,13 +208,16 @@ interface SavedWindow {
   reentered?: boolean;
 }
 
-/** Waits up to `ms` for the window's size to stop changing, as the state flips before macOS's animation ends. */
-async function waitForSize(windowId: number, ms = 1500): Promise<void> {
+/**
+ * Waits up to `ms` for the window to leave the size `from` and then stop changing: on macOS the
+ * state reads fullscreen before the resize animation has even started.
+ */
+async function waitForSize(windowId: number, from: string, ms = 2500): Promise<void> {
   let last = '';
   for (let waited = 0; waited < ms; waited += 150) {
     const w = await chrome.windows.get(windowId).catch(() => null);
     const size = w ? `${w.width}x${w.height}` : '';
-    if (!w || size === last) return;
+    if (!w || (size !== from && size === last)) return;
     last = size;
     await new Promise((r) => setTimeout(r, 150));
   }
@@ -267,9 +270,10 @@ async function followFullscreen(tabId: number, fullscreen: boolean, source: stri
       await chrome.windows.update(win.id, { state: 'normal' });
       await waitForState(win.id, (st) => st !== 'fullscreen');
       await sleep(300); // macOS ignores a new fullscreen request while the last change is still animating
+      const before = await chrome.windows.get(win.id).catch(() => null);
       await chrome.windows.update(win.id, { state: 'fullscreen' });
       await waitForState(win.id, (st) => st === 'fullscreen');
-      await waitForSize(win.id);
+      await waitForSize(win.id, before ? `${before.width}x${before.height}` : '');
       return diagLog(`window re-entered fullscreen, now ${await windowState(win.id)}`);
     }
     await chrome.storage.session.set({ [FULLSCREEN_KEY]: { windowId: win.id, state: win.state } satisfies SavedWindow });
