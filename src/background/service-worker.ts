@@ -87,6 +87,8 @@ async function start(tabId: number, tabTitle: string): Promise<StartResult> {
       settings: await loadSettings(),
     });
     await setBadge('ON');
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    if (tab) diagLog(`window at start: ${await windowState(tab.windowId)}`);
     // Ask the page for subtitles it already found. Fails on sites without an adapter, and on
     // pages whose scripts are stale, which are refreshed.
     chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => void refreshStalePage(tabId).catch(() => {}));
@@ -212,7 +214,10 @@ async function followFullscreen(tabId: number, fullscreen: boolean, source: stri
   const s = await getSession();
   const saved = (await chrome.storage.session.get(FULLSCREEN_KEY))[FULLSCREEN_KEY] as SavedWindow | undefined;
   const wanted = fullscreen && s?.tabId === tabId;
-  if (s) diagLog(`${source}: fullscreen ${fullscreen}${s.tabId === tabId ? '' : ' (another tab)'}`);
+  if (s) {
+    const tab = await chrome.tabs.get(tabId).catch(() => null);
+    diagLog(`${source}: fullscreen ${fullscreen}${s.tabId === tabId ? '' : ' (another tab)'}, window ${tab ? await windowState(tab.windowId) : 'unknown'}`);
+  }
   if (wanted && !saved) {
     const win = await chrome.windows.get((await chrome.tabs.get(tabId)).windowId);
     if (win.id === undefined || win.state === 'fullscreen' || !win.state) return diagLog(`window already ${win.state ?? 'unknown'}, left as is`);
