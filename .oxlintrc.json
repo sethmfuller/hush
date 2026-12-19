@@ -16,7 +16,8 @@
   "ignorePatterns": [
     "dist/**",
     "node_modules/**",
-    ".cache/**"
+    ".cache/**",
+    "store/screenshots/**"
   ],
   "options": {
     "typeAware": true,

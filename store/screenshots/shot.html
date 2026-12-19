@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8" />
+<title>Shot</title>
+<style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1280px; height: 800px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e8f0f1;
+    background: radial-gradient(ellipse 900px 600px at 25% 0%, #183840 0%, rgba(20,42,48,0) 70%), linear-gradient(180deg, #132a30 0%, #0a1316 100%); }
+  .brand { position: absolute; left: 72px; top: 56px; display: flex; align-items: center; gap: 12px; font-size: 22px; font-weight: 650; }
+  .brand img { width: 36px; height: 36px; border-radius: 50%; }
+  h1 { position: absolute; left: 72px; top: 110px; font-size: 48px; font-weight: 700; letter-spacing: -0.5px; }
+  p.lead { position: absolute; left: 72px; top: 186px; width: 680px; font-size: 20px; line-height: 1.45; color: #93a9b0; }
+  .video { position: absolute; left: 72px; top: 318px; width: 700px; height: 394px; border-radius: 12px; overflow: hidden; box-shadow: 0 20px 60px rgba(0,0,0,.45); }
+  .cap { position: absolute; left: 50%; bottom: 58px; transform: translateX(-50%); white-space: nowrap; padding: 6px 14px; background: rgba(0,0,0,.78); font-size: 24px; color: #fff; }
+  .bar { position: absolute; left: 24px; right: 24px; bottom: 22px; height: 4px; border-radius: 2px; background: rgba(255,255,255,.3); }
+  .bar i { display: block; height: 100%; border-radius: 2px; background: #fff; }
+  .badge { position: absolute; right: 20px; top: 18px; padding: 6px 12px; border-radius: 99px; background: rgba(16,27,32,.85); font-size: 15px; font-weight: 600; }
+  .person { position: absolute; bottom: 0; }
+  .person b { display: block; margin: 0 auto; border-radius: 50%; }
+  .person s { display: block; border-radius: 50% 50% 0 0 / 40% 40% 0 0; }
+  #popup { position: absolute; left: 866px; width: 330px; border: 1px solid #263a43; border-radius: 12px; overflow: hidden; background: #101b20; box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+  #popup iframe { display: block; width: 328px; border: 0; }
+</style>
+<img id="brand-src" hidden src="icons/icon-48.png" />
+<div class="brand"><img src="icons/icon-48.png" alt="" />Hush</div>
+<h1 id="h"></h1>
+<p class="lead" id="lead"></p>
+<div class="video" id="video"></div>
+<div id="popup"><iframe id="frame" src="popup.html"></iframe></div>
+<script src="shot.js"></script>
+</html>
