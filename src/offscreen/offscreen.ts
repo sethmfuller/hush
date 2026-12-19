@@ -350,5 +350,8 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
     case 'hello':
       emit({ target: 'popup', type: 'snapshot', snapshot });
       break;
+    case 'log':
+      log(msg.text);
+      break;
   }
 });
