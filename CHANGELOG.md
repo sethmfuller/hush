@@ -4,6 +4,10 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 ## Unreleased
 
+### Added
+
+- When Hush is muting from subtitles and hears a blocked word that got through, **Copy diagnostics** now notes when it happened and whether the subtitles held the word. It never names the word.
+
 ### Fixed
 
 - Phrases split across two subtitle lines, such as "who" at the end of one line and "wins" at the start of the next, are now muted.

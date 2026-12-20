@@ -1,11 +1,12 @@
 import type { Message, ToPopup } from '../shared/messages';
 import { DEFAULTS, mutedEntries, type Settings } from '../shared/settings';
-import { compileBlocklist, WordMatcher } from '../muter/match';
+import { compileBlocklist, WordMatcher, type RecWord } from '../muter/match';
 import { DEFAULT_PLAN, planMuteWindow, type MuteWindow } from '../muter/plan';
 import { buildGainAutomation } from '../muter/automation';
 import { SubtitleSync } from '../muter/calibrate';
 import { ctxToMedia, mediaPosition, planFromMedia, toCtxSample, type ClockSample } from '../muter/mediaclock';
 import { applyToSnapshot, emptySnapshot, isMutingAt, planDelayChange, subsStatus, subtitlesActive as subsActive, wantedDelay } from '../muter/session';
+import { findLeaks, formatLeak } from '../muter/leaks';
 import { StartedMutes } from '../muter/started';
 import { buildMediaWindows, type MediaWindow } from '../muter/subtitles';
 import { cueFromCaption } from '../prime/captions';
@@ -116,6 +117,18 @@ function checkSync(words: { text: string; start?: number }[]): void {
   planSubtitles(sync.cues !== cuesBefore);
 }
 
+/** Log blocked words heard in subtitle mode that no window covered, without the words themselves. */
+function logLeaks(heard: RecWord[]): void {
+  const c = clock;
+  if (!c || c.paused) return;
+  const offset = sync.estimate.offset;
+  const timed = heard.flatMap((w) =>
+    w.start !== undefined && w.end !== undefined ? [{ text: w.text, start: ctxToMedia(w.start, c) - offset, end: ctxToMedia(w.end, c) - offset }] : [],
+  );
+  if (!timed.length) return;
+  for (const leak of findLeaks(timed, mediaWindows, sync.cues, compileBlocklist(mutedEntries(settings)))) log(formatLeak(leak, offset));
+}
+
 function emit(msg: ToPopup): void {
   snapshot = applyToSnapshot(snapshot, msg, Date.now());
   chrome.runtime.sendMessage(msg).catch(() => {});
@@ -148,8 +161,11 @@ function onRecognizerEvent(kind: 'partial' | 'final', words: { text: string; sta
   if (!ctx) return;
   if (kind === 'final') checkSync(words);
   if (subtitlesActive()) {
+    // Without a delay, live results come too late to mute, but they show what the subtitles missed.
     matcher.reset();
-    return; // without a delay, live results come too late to mute
+    if (kind === 'final') logLeaks(matcher.process(words));
+    matcher.reset();
+    return;
   }
   const now = ctx.currentTime;
   let changed = false;
