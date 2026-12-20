@@ -86,6 +86,14 @@ describe('applyToSnapshot', () => {
     s = applyToSnapshot(s, { target: 'popup', type: 'log', text: 'recognizer is behind' }, 4250);
     expect(s.log).toEqual(['+0.5s status: Listening', '+2.0s subtitles (delay 0 s): Sync confirmed', '+3.3s recognizer is behind']);
   });
+  it('counts live mutes and logs only the late and missed ones, with their lateness', () => {
+    let s = emptySnapshot(1000);
+    s = applyToSnapshot(s, { target: 'popup', type: 'live-mute', lateSec: 0, missed: false }, 1500);
+    s = applyToSnapshot(s, { target: 'popup', type: 'live-mute', lateSec: 0.214, missed: false }, 2000);
+    s = applyToSnapshot(s, { target: 'popup', type: 'live-mute', lateSec: 1.3, missed: true }, 3000);
+    expect(s.live).toEqual({ words: 3, late: 1, missed: 1 });
+    expect(s.log).toEqual(['+1.0s live mute 0.21 s late', '+2.0s live mute missed, word ended before it was heard (1.30 s late)']);
+  });
   it('keeps only the latest log lines', () => {
     let s = emptySnapshot();
     for (let i = 0; i < LOG_LINES + 5; i++) s = applyToSnapshot(s, { target: 'popup', type: 'log', text: String(i) });

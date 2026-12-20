@@ -38,10 +38,21 @@ export interface Snapshot {
   /** Why capture is not working, if it is not. */
   problem: string | null;
   muteCount: number;
+  /** Blocked words recognized in live mode, and how many of them the delay was too short for. */
+  live: LiveMuteCounts;
   /** Epoch ms when the session started. */
   startedAt: number;
   /** Recent status changes and errors, oldest first, for the popup's diagnostics. No words heard or muted. */
   log: string[];
+}
+
+export interface LiveMuteCounts {
+  /** Blocked words the recognizer reported in live mode. */
+  words: number;
+  /** Their mute had to start late, so the start of the word may have played. */
+  late: number;
+  /** The whole word had played before it was reported, so it was not muted. */
+  missed: number;
 }
 
 export type ToPopup =
@@ -60,6 +71,7 @@ export type ToPopup =
   | { target: 'popup'; type: 'status'; text: string }
   | ({ target: 'popup'; type: 'subs-status' } & SubsStatus)
   | { target: 'popup'; type: 'muted' } // a muted word started to play
+  | { target: 'popup'; type: 'live-mute'; lateSec: number; missed: boolean } // a live mute was planned (or missed); lateSec is 0 when it was on time
   | { target: 'popup'; type: 'error'; message: string }
   | { target: 'popup'; type: 'log'; text: string }; // goes only into the diagnostics log
 

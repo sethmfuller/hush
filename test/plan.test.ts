@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeWindows, planMuteWindow, wordDurationEstimate, type PlanConfig } from '../src/muter/plan';
+import { mergeWindows, planMuteWindow, unclippedMuteWindow, wordDurationEstimate, type PlanConfig } from '../src/muter/plan';
 
 const cfg: PlanConfig = { delaySec: 1.5, padSec: 0.1, timedSlackSec: 0, latencyMinSec: 0.2, latencyMaxSec: 0.9 };
 
@@ -21,6 +21,7 @@ describe('planMuteWindow, timed words', () => {
     expect(w.from).toBeCloseTo(11.4, 5);
     expect(w.to).toBeCloseTo(12.0, 5);
     expect(w.late).toBe(false);
+    expect(w.lateSec).toBe(0);
   });
 
   it('clamps a start in the past to now and flags it late', () => {
@@ -28,6 +29,14 @@ describe('planMuteWindow, timed words', () => {
     expect(w.from).toBe(11.7);
     expect(w.to).toBeCloseTo(12.0, 5);
     expect(w.late).toBe(true);
+    // The unclipped window started at 10 + 1.5 - 0.1 = 11.4.
+    expect(w.lateSec).toBeCloseTo(0.3, 5);
+  });
+
+  it('is not late when the window starts exactly now', () => {
+    const w = planMuteWindow({ text: 'darn', start: 10, end: 10.4 }, 11.4, cfg)!;
+    expect(w.late).toBe(false);
+    expect(w.lateSec).toBe(0);
   });
 
   it('returns null when the whole window is already past', () => {
@@ -55,6 +64,7 @@ describe('planMuteWindow, untimed (partial) words', () => {
     const w = planMuteWindow({ text: 'darn' }, 100, { ...cfg, delaySec: 0.5 })!;
     expect(w.late).toBe(true);
     expect(w.from).toBe(100);
+    expect(w.lateSec).toBeCloseTo(0.9 + wordDurationEstimate('darn') - 0.5 + 0.1, 5);
   });
 
   it('is skipped when delay is smaller than latency and nothing is left to mute', () => {
@@ -65,6 +75,20 @@ describe('planMuteWindow, untimed (partial) words', () => {
     const a = planMuteWindow({ text: 'darn' }, 100, cfg)!;
     const b = planMuteWindow({ text: 'darn' }, 100, { ...cfg, delaySec: 2 })!;
     expect(b.from - a.from).toBeCloseTo(0.5, 5);
+  });
+});
+
+describe('unclippedMuteWindow', () => {
+  it('keeps a start in the past, for a window planMuteWindow would clip', () => {
+    const w = unclippedMuteWindow({ text: 'darn', start: 10, end: 10.4 }, 11.7, cfg);
+    expect(w.from).toBeCloseTo(11.4, 5);
+    expect(w.to).toBeCloseTo(12.0, 5);
+  });
+
+  it('gives how late a window that is wholly past would have been', () => {
+    const now = 12.5;
+    expect(planMuteWindow({ text: 'darn', start: 10, end: 10.4 }, now, cfg)).toBeNull();
+    expect(now - unclippedMuteWindow({ text: 'darn', start: 10, end: 10.4 }, now, cfg).from).toBeCloseTo(1.1, 5);
   });
 });
 

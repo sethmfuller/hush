@@ -38,6 +38,8 @@ export function formatDiagnostics(d: DiagnosticsInfo): string {
     if (snap.problem) lines.push(`Problem: ${snap.problem}`);
     if (snap.subs) lines.push(`Mode: ${snap.subs.mode}, delay ${snap.subs.delaySec} s. ${snap.subs.text}`);
     lines.push(`Muted so far: ${snap.muteCount}`);
+    const live = snap.live;
+    if (live.words > 0) lines.push(`Live mode: ${live.words} blocked ${live.words === 1 ? 'word' : 'words'} heard, ${live.late} muted late, ${live.missed} too late to mute`);
   }
   lines.push(
     `Blocked words: ${s.words.length} (${added} added, ${removed} built-in removed)`,

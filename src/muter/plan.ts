@@ -30,10 +30,20 @@ export function wordDurationEstimate(text: string): number {
 export interface PlannedWindow extends MuteWindow {
   /** The window had to be shortened because it would have started in the past. The delay is too small for this word. */
   late: boolean;
+  /** How far in the past the window would have started (`now` minus its unclipped start), or 0 when it was not late. */
+  lateSec: number;
 }
 
-/** Returns null when the whole window is already in the past. */
+/** The window for `word`, clipped to start no earlier than `now`. Returns null when the whole window is already in the past. */
 export function planMuteWindow(word: RecWord, now: number, cfg: PlanConfig): PlannedWindow | null {
+  const { from, to } = unclippedMuteWindow(word, now, cfg);
+  if (to <= now) return null;
+  const lateSec = Math.max(0, now - from);
+  return { from: Math.max(from, now), to, late: lateSec > 0, lateSec };
+}
+
+/** The window `word` needs, in GainNode time, even if part or all of it is already in the past. */
+export function unclippedMuteWindow(word: RecWord, now: number, cfg: PlanConfig): MuteWindow {
   let from: number;
   let to: number;
   if (word.start !== undefined && word.end !== undefined) {
@@ -44,9 +54,7 @@ export function planMuteWindow(word: RecWord, now: number, cfg: PlanConfig): Pla
     from = now - cfg.latencyMaxSec - dur + cfg.delaySec - cfg.padSec;
     to = now - cfg.latencyMinSec + cfg.delaySec + cfg.padSec;
   }
-  if (to <= now) return null;
-  const late = from < now;
-  return { from: Math.max(from, now), to, late };
+  return { from, to };
 }
 
 /** Sort and merge windows that overlap or sit closer than `gap` seconds. */
