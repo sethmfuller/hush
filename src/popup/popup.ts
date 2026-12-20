@@ -7,6 +7,7 @@ import { watchSession, type Session } from '../shared/session';
 import { DEFAULT_WORDS } from '../shared/blocked-words';
 import { SETTINGS_KEY, loadSettings, saveSettings, type Settings } from '../shared/settings';
 import { MAX_PHRASE_WORDS, parseNewWords } from '../muter/match';
+import { createTerrain } from './terrain';
 
 // Chrome closes the popup whenever it loses focus, so it holds no state of its own:
 // each time it opens it reads the session and asks the offscreen document for a snapshot.
@@ -14,6 +15,8 @@ import { MAX_PHRASE_WORDS, parseNewWords } from '../muter/match';
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 
 const SILENT_MS = 3000;
+
+const terrain = createTerrain($<HTMLCanvasElement>('terrain'));
 
 let tab: chrome.tabs.Tab | undefined;
 let session: Session | null = null;
@@ -74,6 +77,7 @@ chrome.runtime.onMessage.addListener((msg: Message) => {
       break;
     case 'level':
       $('out').style.width = `${pct(toDb(msg.outPeak))}%`;
+      terrain?.setLevel(pct(toDb(msg.outPeak)) / 100);
       muting = msg.muting;
       silent = msg.zeroRunMs >= SILENT_MS;
       blocked = msg.ctxState !== 'running';
@@ -87,6 +91,7 @@ chrome.runtime.onMessage.addListener((msg: Message) => {
     case 'muted':
       muteCount++;
       renderCount();
+      terrain?.pulse();
       break;
     case 'error':
       problem = msg.message;
@@ -304,6 +309,7 @@ void loadSettings().then(showSettings);
 [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
 await watchSession((s) => {
   session = s;
+  terrain?.setRunning(s !== null);
   status = 'Starting…';
   problem = null;
   silent = blocked = muting = false;
