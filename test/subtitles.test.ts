@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compileBlocklist } from '../src/muter/match';
-import { blockedWindows, buildMediaWindows, estimateWordTimes } from '../src/muter/subtitles';
+import { blockedWindows, buildMediaWindows, estimateWordTimes, MAX_LINE_GAP_SEC, splitPhraseWindows } from '../src/muter/subtitles';
 
 const blocked = compileBlocklist(['darn*', 'heck']);
 
@@ -69,5 +69,52 @@ describe('blockedWindows', () => {
   it('flattens a list of cues', () => {
     const cues = [{ begin: 0, end: 2, text: 'heck' }, { begin: 3, end: 4, text: 'fine' }, { begin: 5, end: 6, text: 'darned' }];
     expect(buildMediaWindows(cues, blocked, 0.1).map((w) => w.word)).toEqual(['heck', 'darned']);
+  });
+});
+
+describe('splitPhraseWindows', () => {
+  const spoilers = compileBlocklist(['who wins', 'the red team']);
+  it('mutes a phrase that starts on one line and ends on the next', () => {
+    const a = { begin: 10, end: 12, text: 'I wonder who' };
+    const b = { begin: 12.2, end: 14, text: 'wins tonight.' };
+    const [w, ...rest] = splitPhraseWindows(a, b, spoilers, 0.2);
+    expect(rest).toEqual([]);
+    expect(w!.word).toBe('who wins');
+    const who = estimateWordTimes(a).at(-1)!;
+    const wins = estimateWordTimes(b)[0]!;
+    expect(w!.from).toBeLessThanOrEqual(who.start - 0.2);
+    expect(w!.from).toBeGreaterThanOrEqual(a.begin - 0.25);
+    expect(w!.to).toBeCloseTo(wins.end + 0.2, 6);
+  });
+  it('handles phrases of three words split either way', () => {
+    const one = splitPhraseWindows({ begin: 0, end: 2, text: 'Go the' }, { begin: 2, end: 4, text: 'red team!' }, spoilers, 0.1);
+    const two = splitPhraseWindows({ begin: 0, end: 2, text: 'Go the red' }, { begin: 2, end: 4, text: 'team!' }, spoilers, 0.1);
+    expect(one.map((w) => w.word)).toEqual(['the red team']);
+    expect(two.map((w) => w.word)).toEqual(['the red team']);
+  });
+  it('leaves phrases inside one line and single words to blockedWindows', () => {
+    const list = compileBlocklist(['who wins', 'heck']);
+    expect(splitPhraseWindows({ begin: 0, end: 2, text: 'who wins, heck' }, { begin: 2, end: 4, text: 'heck who wins' }, list, 0.1)).toEqual([]);
+  });
+  it('does not join lines far apart, overlapping or out of order', () => {
+    const a = { begin: 10, end: 12, text: 'who' };
+    expect(splitPhraseWindows(a, { begin: 12 + MAX_LINE_GAP_SEC + 0.1, end: 15, text: 'wins' }, spoilers, 0.1)).toEqual([]);
+    expect(splitPhraseWindows(a, { begin: 10, end: 12, text: 'wins' }, spoilers, 0.1)).toEqual([]);
+    expect(splitPhraseWindows(a, { begin: 9, end: 9.5, text: 'wins' }, spoilers, 0.1)).toEqual([]);
+  });
+  it('uses real word times when the file has them', () => {
+    const a = { begin: 0, end: 1, text: 'so who', starts: [0, 0.5] };
+    const b = { begin: 1, end: 2, text: 'wins', starts: [1.1] };
+    const [w] = splitPhraseWindows(a, b, spoilers, 0.1);
+    expect(w!.from).toBeCloseTo(0.4, 6);
+    expect(w!.to).toBeCloseTo(1.6, 6); // "wins" lasts 0.4 s, then the margin
+  });
+});
+
+describe('buildMediaWindows', () => {
+  it('adds phrases split across lines, in time order, even if the cues are not sorted', () => {
+    const list = compileBlocklist(['heck', 'who wins']);
+    const cues = [{ begin: 5, end: 6, text: 'heck' }, { begin: 2.1, end: 4, text: 'wins it all' }, { begin: 0, end: 2, text: 'and who' }];
+    expect(buildMediaWindows(cues, list, 0.1).map((w) => w.word)).toEqual(['who wins', 'heck']);
   });
 });

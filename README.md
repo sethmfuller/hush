@@ -73,7 +73,7 @@ The first two methods need support for each streaming service. Speech recognitio
 | Service | Subtitle file | On-screen captions | Speech recognition |
 | --- | :---: | :---: | :---: |
 | Prime Video | Yes | Yes | Yes |
-| YouTube | Yes | N/A* | Should work, not tested |
+| YouTube | Yes | N/A* | Yes |
 | Netflix, Disney+, Hulu, Max and others | No | No | Should work, not tested |
 
 \* YouTube's on-screen captions come from the same subtitle file, so they wouldn't work as a backup. Hush still replaces blocked words in them with `___`.
@@ -87,7 +87,6 @@ On YouTube, subtitles work on videos and Shorts, not live streams. During ads, H
 - Some words will get through, especially over loud music or sound effects.
 - Each mute also covers a little of the speech around the word.
 - Words missing from the subtitles are not muted while Hush is using them.
-- A phrase split across two subtitle lines is not muted.
 - Chrome's own pages (`chrome://`) can't be captured.
 
 ## How it works
