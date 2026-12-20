@@ -83,8 +83,13 @@ Hush mutes words the user chooses in the audio of a browser tab, such as profani
 
 ## Submitting
 
-1. Register at https://chrome.google.com/webstore/devconsole (one-time $5 fee).
-2. Choose **Add new item** and upload the release zip.
-3. Fill in the three tabs above, then **Submit for review**. Review can take from a day to a few weeks. Extensions that capture tab audio and run on specific sites may get a closer look.
+1. Register at https://chrome.google.com/webstore/devconsole (one-time $5 fee). The Google account needs 2-Step Verification turned on.
+2. Answer the trader question when the dashboard asks. Choose **non-trader** for a free hobby project: a trader account must show a public address, phone number and email on its listings. It can be changed later in the account settings.
+3. On the dashboard's account **Settings** page (not the item's pages):
+   - Set **Publisher display name** to the name the store should show as the developer. It defaults to the account's email address, which would then appear on the listing.
+   - Click **Add email** to add a contact email, save, and click the link in the verification email Google sends. Nothing can be submitted until it is verified.
+4. Choose **New item** and upload the release zip. The upload takes a few minutes, because the zip holds the speech model; it then becomes a draft named Hush.
+5. Fill in the item's tabs above, and click **Save draft** on each before leaving it: unsaved fields are reported as missing when you submit.
+6. Click **Submit for review**. If anything is missing, the dashboard lists it. Review can take from a day to a few weeks. Extensions that capture tab audio and run on specific sites may get a closer look.
 
 To publish an update later, upload the new release zip on the item's **Package** tab and submit it for review.
