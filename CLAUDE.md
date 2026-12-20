@@ -18,7 +18,7 @@ npx vitest run -t "part of a test name"    # one test
 
 Build env vars: `OUT=<dir>` changes the output folder (it is deleted first); `TEST_BUILD=1` sets `__TEST__`, which exposes a start/stop toggle as `__onClick` on the service worker and adds debug logging.
 
-CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, lint, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `package.json`, fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out. Dependabot (`.github/dependabot.yml`) opens weekly update PRs for actions and npm packages.
+CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, lint, test and build on pushes to `main` and on pull requests. `release.yml` is run by hand from the Actions tab: it takes the version from `package.json`, fails if tag `v<version>` exists, and publishes a GitHub release with `dist/` zipped, source maps left out. With its `store` input ticked, a second job uploads that zip to the Chrome Web Store item through the store's v2 API (service-account JWT minted with `openssl`, secrets `CWS_SERVICE_ACCOUNT_KEY` and `CWS_PUBLISHER_ID`) and submits it for review; setup is in `store/listing.md`. Dependabot (`.github/dependabot.yml`) opens weekly update PRs for actions and npm packages.
 
 `recognizer-assets.yml` (run by hand with a new `tag`) builds the speech recognizer and publishes it with the model as a GitHub pre-release; see Build gotchas.
 
