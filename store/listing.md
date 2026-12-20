@@ -108,4 +108,6 @@ One-time setup:
 3. In the Chrome Web Store dashboard's account **Settings** page, add the service account's email (the `client_email` in the JSON file) under service accounts, and copy your **Publisher ID** from the same page.
 4. In the GitHub repository, under **Settings → Secrets and variables → Actions**, add two repository secrets: `CWS_SERVICE_ACCOUNT_KEY` with the whole JSON file as its value, and `CWS_PUBLISHER_ID` with the publisher ID.
 
+Make any listing changes (description, screenshots, promo tiles) in the dashboard and click **Save draft** before running the workflow: once a submission is in review the dashboard locks the whole item ("You may not edit or publish an item that is in review"), so later listing edits must wait for the review to end or for **Cancel review**, and then need a review of their own.
+
 The store refuses a zip whose version isn't higher than the one it has, so bump `package.json` first, as for any release. A pre-release or draft can't also be submitted. If the GitHub release succeeds but the `store` job fails, fix the cause and choose **Re-run failed jobs**: the release isn't made again. Delete the JSON file from your computer once it's saved as a secret, and if it leaks, delete the key in the Cloud console.
