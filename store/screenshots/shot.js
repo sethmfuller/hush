@@ -19,6 +19,13 @@ const scenes = {
       <div style="position:absolute;left:0;right:0;top:214px;height:3px;background:rgba(255,255,255,.45)"></div>
       <div style="position:absolute;left:330px;top:214px;bottom:0;width:3px;background:rgba(255,255,255,.45)"></div>
       <div class="cap">And with that, the ___ take the title!</div><div class="bar"><i style="width:83%"></i></div>` },
+  4: { h: 'Your list, your rules', lead: 'Hush starts with a strict built-in list. Remove what you don\u2019t mind, add your own words or phrases, and use * as a wildcard.',
+    video: `<div style="position:absolute;inset:0;background:linear-gradient(160deg,#2b4a3a 0%,#1a2e2a 55%,#0f1a1c 100%)"></div>
+      <div style="position:absolute;left:470px;top:70px;width:150px;height:110px;border-radius:50%;background:rgba(240,220,150,.25)"></div>${people('#0c1614', 170)}
+      <div class="cap">Well, ___ it, I forgot the tickets.</div><div class="bar"><i style="width:22%"></i></div>` },
+  5: { h: 'Private by design', lead: 'Speech is recognized inside the extension, on your computer. Audio is never recorded, stored or sent anywhere.',
+    video: `<div style="position:absolute;inset:0;background:linear-gradient(180deg,#18323a 0%,#0f1d22 100%)"></div>
+      <ul class="checks"><li>Runs on your computer</li><li>No servers, accounts or analytics</li><li>No ads, free and open source</li><li>Audio never leaves your device</li></ul>` },
 };
 const s = scenes[scene];
 document.getElementById('h').textContent = s.h;

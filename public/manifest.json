@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
-  "name": "Hush",
-  "description": "Mutes words you choose in any tab's audio, such as profanity. Speech is recognized on your computer, so audio never leaves it.",
+  "name": "Hush – Mute Profanity in Videos",
+  "description": "Profanity filter for videos: mutes swear words and spoilers on YouTube, Prime Video and any tab. Private, runs on your computer.",
   "minimum_chrome_version": "116",
   "permissions": [
     "tabCapture",
