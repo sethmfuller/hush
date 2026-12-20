@@ -9,7 +9,9 @@
     "watch": "node build.mjs --watch",
     "typecheck": "tsc --noEmit",
     "lint": "oxlint",
-    "test": "vitest run --dir test"
+    "test": "vitest run --dir test",
+    "preversion": "node scripts/changelog-cli.mjs check-unreleased",
+    "version": "node scripts/changelog-cli.mjs release"
   },
   "devDependencies": {
     "@types/chrome": "^0.3.10",

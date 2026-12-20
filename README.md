@@ -119,6 +119,8 @@ npm run typecheck
 npm test
 ```
 
+If users would notice your change, add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
+
 `npm run watch` rebuilds the TypeScript as you edit. After each rebuild, reload the extension in `chrome://extensions`, then reload any open Prime Video tabs.
 
 Please keep real blocked words out of tests and issues. The built-in list in `src/shared/blocked-words.ts` is the only place for them.

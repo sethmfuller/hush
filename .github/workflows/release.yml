@@ -1,8 +1,9 @@
 name: Release
 
 # Run manually from the Actions tab. The version comes from package.json, so bump
-# it with `npm version <x.y.z> --no-git-tag-version` (and merge) before releasing. Creates tag v<version> on the
-# chosen branch and a GitHub release with the packed extension attached. With "Submit to the Chrome Web Store" ticked,
+# it with `npm version <x.y.z> --no-git-tag-version` (and merge) before releasing; that also moves CHANGELOG.md's
+# Unreleased entries into a section for the version. Creates tag v<version> on the chosen branch and a GitHub release
+# with the packed extension attached and that section as its notes. With "Submit to the Chrome Web Store" ticked,
 # a second job then uploads that zip to Hush's store item and submits it for review; it needs the secrets
 # CWS_SERVICE_ACCOUNT_KEY and CWS_PUBLISHER_ID (setup steps in store/listing.md). If only that job fails, fix the
 # cause and use "Re-run failed jobs": the release is not created again.
@@ -77,6 +78,13 @@ jobs:
             exit 1
           fi
 
+      - name: Read release notes
+        run: |
+          if ! node scripts/changelog-cli.mjs notes "${{ steps.version.outputs.version }}" > "$RUNNER_TEMP/notes.md"; then
+            echo "::error::CHANGELOG.md has no section for ${{ steps.version.outputs.version }}. Bump the version with npm version, which adds it."
+            exit 1
+          fi
+
       # The speech model is downloaded by build.mjs, which checks its hash, so an older cache is safe to reuse.
       - uses: actions/cache@v6
         with:
@@ -109,7 +117,7 @@ jobs:
           gh release create "$TAG" "$ZIP" \
             --target "$GITHUB_SHA" \
             --title "Hush $TAG" \
-            --generate-notes \
+            --notes-file "$RUNNER_TEMP/notes.md" \
             "${flags[@]}"
 
   store:
