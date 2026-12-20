@@ -2,6 +2,28 @@
 import { normalizeToken } from './match';
 import type { Cue } from '../prime/ttml';
 
+/**
+ * A cue's words for matching against speech. The recognizer writes numbers as words, so a token
+ * with a digit (20, 3:00, 2nd) can never match: it becomes null, which holds its place in the line
+ * but counts neither as a hit nor as a miss.
+ */
+const cueWords = (text: string): (string | null)[] =>
+  text.split(/\s+/).map(normalizeToken).filter(Boolean).map((w) => (/\d/.test(w) ? null : w));
+
+/** Words this long may differ by one letter, as the recognizer often gets one wrong. */
+const FUZZY_LETTERS = 5;
+
+/** Whether `a` and `b` are the same word, allowing one letter added, dropped or changed in longer words. */
+export function sameWord(a: string, b: string): boolean {
+  if (a === b) return true;
+  if (Math.min(a.length, b.length) < FUZZY_LETTERS || Math.abs(a.length - b.length) > 1) return false;
+  let i = 0;
+  while (i < a.length && a[i] === b[i]) i++;
+  // Skip the one difference, then the rest must be equal.
+  if (a.length === b.length) return a.slice(i + 1) === b.slice(i + 1);
+  return a.length > b.length ? a.slice(i + 1) === b.slice(i) : a.slice(i) === b.slice(i + 1);
+}
+
 export interface HeardWord {
   text: string;
   /** Media-clock seconds. */
@@ -10,8 +32,9 @@ export interface HeardWord {
 
 /**
  * Find a cue inside the heard speech and return (audio time - subtitle time).
- * The first word must line up, since a cue's begin is its most reliable time, and at least
- * 3 words and 70% of the cue must match in place, so chatter cannot move the offset.
+ * The first word must line up exactly, since a cue's begin is its most reliable time, and at
+ * least 3 words and 70% of the cue must match in place, so chatter cannot move the offset.
+ * Other words may be one letter off (`sameWord`).
  */
 export function matchOffset(cues: Cue[], heard: HeardWord[], searchSec = 45): number | null {
   if (heard.length < 3) return null;
@@ -21,14 +44,22 @@ export function matchOffset(cues: Cue[], heard: HeardWord[], searchSec = 45): nu
   let best: { score: number; n: number; offset: number } | null = null;
   for (const c of cues) {
     if (c.begin < lo || c.begin > hi) continue;
-    const cw = c.text.split(/\s+/).map(normalizeToken).filter(Boolean);
-    if (cw.length < 3) continue;
+    const cw = cueWords(c.text);
+    const words = cw.filter((w) => w !== null).length;
+    if (words < 3) continue;
+    // A cue that opens with a number has no first word to time it by.
+    const first = cw[0];
+    if (!first) continue;
     for (let i = 0; i < hw.length; i++) {
-      if (hw[i] !== cw[0]) continue;
+      if (hw[i] !== first) continue;
       let hits = 0;
       // Allow one word of slip either way for inserted or dropped words.
-      for (let k = 0; k < cw.length; k++) if (hw[i + k] === cw[k] || hw[i + k + 1] === cw[k] || (k > 0 && hw[i + k - 1] === cw[k])) hits++;
-      const score = hits / cw.length;
+      const at = (j: number, w: string): boolean => j >= 0 && j < hw.length && sameWord(hw[j]!, w);
+      for (let k = 0; k < cw.length; k++) {
+        const w = cw[k];
+        if (w && (at(i + k, w) || at(i + k + 1, w) || (k > 0 && at(i + k - 1, w)))) hits++;
+      }
+      const score = hits / words;
       if (hits < 3 || score < 0.7) continue;
       const offset = heard[i]!.start - c.begin;
       const better = !best || hits > best.n || (hits === best.n && Math.abs(offset) < Math.abs(best.offset));
@@ -51,10 +82,10 @@ export function fitsCues(cues: Cue[], heard: HeardWord[], offset: number, slackS
   if (!telling.length) return false;
   const lo = Math.min(...telling.map((w) => w.at)) - slackSec;
   const hi = Math.max(...telling.map((w) => w.at)) + slackSec;
-  const near = cues.filter((c) => c.end >= lo && c.begin <= hi).map((c) => ({ begin: c.begin, end: c.end, words: new Set(c.text.split(/\s+/).map(normalizeToken)) }));
+  const near = cues.filter((c) => c.end >= lo && c.begin <= hi).map((c) => ({ begin: c.begin, end: c.end, words: cueWords(c.text).filter((w) => w !== null) }));
   const hits = new Set<string>();
   for (const w of telling) {
-    if (near.some((c) => w.at >= c.begin - slackSec && w.at <= c.end + slackSec && c.words.has(w.text))) hits.add(w.text);
+    if (near.some((c) => w.at >= c.begin - slackSec && w.at <= c.end + slackSec && c.words.some((cw) => sameWord(cw, w.text)))) hits.add(w.text);
   }
   return hits.size >= 2 && hits.size / new Set(telling.map((w) => w.text)).size >= 0.2;
 }
