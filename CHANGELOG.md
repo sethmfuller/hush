@@ -9,6 +9,10 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 - When Hush is muting from subtitles and hears a blocked word that got through, **Copy diagnostics** now notes when it happened and whether the subtitles held the word. It never names the word.
 - On other sites, **Copy diagnostics** now counts blocked words whose mute started late or came too late, and logs how late each one was, to show whether the 1.5 second delay is long enough. It never names the word.
 
+### Changed
+
+- On sites without subtitles, each mute now starts closer to where the word does, so long or slowly spoken words are less likely to slip out at the start, and less is muted before short ones.
+
 ### Fixed
 
 - Phrases split across two subtitle lines, such as "who" at the end of one line and "wins" at the start of the next, are now muted.
