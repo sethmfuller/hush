@@ -16,6 +16,7 @@ Family-friendly viewing, a clean movie night, or a show you're watching with the
 HOW IT WORKS
 • Works on most sites with sound. Hush plays the audio about 1.5 seconds behind the video, which gives it time to hear a word before you do.
 • No delay on Prime Video and YouTube when subtitles are available. Hush reads them to mute each word right on time, and blanks the word in the on-screen captions too.
+• No delay on many other sites too, when the video player uses the browser's standard subtitle tracks.
 • Your own word list. A deliberately strict built-in list is included: profanity, slurs, sexual terms and mild stand-ins, all shown blurred in the How Hush works guide. Add or remove words and phrases, with * as a wildcard.
 • Spoiler muting. Behind on a show or a game? Add team names, character names or phrases like "who wins", and Hush mutes them until you switch spoilers off.
 
@@ -71,7 +72,8 @@ Hush mutes words the user chooses in the audio of a browser tab, such as profani
 | `tabCapture` | Captures the audio of the tab the user starts Hush on, so it can recognize speech on the device and play the audio back with the chosen words muted. |
 | `offscreen` | Captured audio is processed with Web Audio and an on-device speech recognizer, which must keep running after the popup closes. Chrome requires an offscreen document for this. |
 | `storage` | Saves the user's blocked words, spoilers and settings on the device, and the tab Hush is running on so the popup can show it. |
-| `activeTab` | Hush starts only on the tab where the user opened the popup and pressed Start, and shows that tab's title. |
+| `activeTab` | Hush starts only on the tab where the user opened the popup and pressed Start, and shows that tab's title. On sites other than Prime Video and YouTube, this temporary access also lets the `scripting` permission run Hush's subtitle-track script on that tab. |
+| `scripting` | When the user starts Hush on a site without its own content script, Hush injects a script, from the package, into that tab only, under the `activeTab` grant. It reads the English subtitle track of the page's video through the standard HTML5 text track API, and the video's playback position, so words are muted on time without delaying the audio. Nothing is sent off the device, and the script ends when the page closes or reloads. |
 | Host permissions (Prime Video, Amazon and YouTube pages) | Content scripts read the subtitle text those video players load and the video's playback position, so words are muted on time without delaying the audio, and they blank muted words in on-screen captions. Prime Video plays on primevideo.com and on Amazon's regional sites; there the scripts run only on video and product pages (`/gp/video/*` and `/dp/` addresses), not on shopping, cart or account pages. Nothing is sent off the device. |
 
 **Remote code:** No, I am not using remote code. (All code, including the WebAssembly speech recognizer and its model, is in the package.)

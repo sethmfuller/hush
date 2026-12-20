@@ -681,8 +681,8 @@
   </section>
 
   <h2 id="where">Where it works</h2>
-  <p>Hush works on any Chrome tab that plays sound. On Prime Video and YouTube it does better, because it can read the
-    subtitles.</p>
+  <p>Hush works on any Chrome tab that plays sound. Where it can read the subtitles it does better: always on Prime Video
+    and YouTube, and on other sites whose video player shares its subtitles with the browser.</p>
   <div class="sites">
     <div class="site">
       <h3>Prime Video</h3>
@@ -696,11 +696,17 @@
       <p>Videos and Shorts that have English captions, including auto-generated ones. Live streams and ads use the audio
         delay.</p>
     </div>
+    <div class="site">
+      <h3>Other video players</h3>
+      <div class="tag">Subtitles, no delay</div>
+      <p>Many smaller sites and players use the browser's standard subtitle tracks. When the video has English ones,
+        Hush reads them, even if they are switched off.</p>
+    </div>
     <div class="site delay">
       <h3>Everything else</h3>
       <div class="tag">Audio delay</div>
-      <p>Netflix, Disney+, Max, Hulu, podcasts and any other site. Audio plays about 1.5 seconds late so Hush hears a
-        word before you do.</p>
+      <p>Netflix, Disney+, Max, Hulu, podcasts and any site whose player keeps its subtitles to itself. Audio plays about
+        1.5 seconds late so Hush hears a word before you do.</p>
     </div>
   </div>
 
@@ -724,6 +730,12 @@
         <td>YouTube</td>
         <td class="yes">Yes</td>
         <td class="no">Not needed*</td>
+        <td class="yes">Yes</td>
+      </tr>
+      <tr>
+        <td>Sites with standard subtitle tracks</td>
+        <td class="yes">Yes</td>
+        <td class="no">No</td>
         <td class="yes">Yes</td>
       </tr>
       <tr>
@@ -813,7 +825,8 @@
     <li>
       <h3>1. Subtitle file</h3>
       <p>The most accurate. Hush knows every word and when it will be said, so it mutes right on time with no delay.
-        Words the captions already censor, such as <code>[ __ ]</code>, are always muted.</p>
+        Words the captions already censor, such as <code>[ __ ]</code>, are always muted. Used on Prime Video, YouTube
+        and players with standard subtitle tracks.</p>
     </li>
     <li>
       <h3>2. On-screen captions</h3>
@@ -833,6 +846,8 @@
     <li>While Hush is using subtitles, words missing from them are not muted.</li>
     <li>Subtitle support relies on how the Prime Video and YouTube players work today, and could break if they change.
     </li>
+    <li>On other sites, Hush reads subtitles only from a player on the page itself, not one embedded from another site,
+      and it doesn't blank words in the captions shown there.</li>
     <li>If Hush seems stuck on a Prime Video or YouTube tab after an update, reload the tab.</li>
   </ul>
 

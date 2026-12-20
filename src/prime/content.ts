@@ -1,6 +1,7 @@
 // Isolated-world script on Prime Video: parses subtitle files found by hook-main.ts and
 // reports the video's clock, so the audio engine can schedule mutes ahead of time.
 import type { Message } from '../shared/messages';
+import { mainVideo } from '../shared/main-video';
 import { pageData } from '../shared/page-message';
 import { compileBlocklist, type Blocklist } from '../muter/match';
 import { loadSettings, mutedEntries, SETTINGS_KEY } from '../shared/settings';
@@ -56,18 +57,6 @@ chrome.runtime.onMessage.addListener((m: Message) => {
   wasIdle = false; // report the clock even if the video is paused
   tick();
 });
-
-/** The main player: prefer one that is playing, then the largest. */
-function mainVideo(): HTMLVideoElement | null {
-  let best: HTMLVideoElement | null = null;
-  let score = -1;
-  for (const v of document.querySelectorAll('video')) {
-    if (v.readyState === 0) continue;
-    const s = (v.paused ? 0 : 1e9) + v.clientWidth * v.clientHeight;
-    if (s > score) [best, score] = [v, s];
-  }
-  return best;
-}
 
 let wasIdle = false;
 let title: PlayingVideo | null = null;

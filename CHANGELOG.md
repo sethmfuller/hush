@@ -8,6 +8,7 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 - When Hush is muting from subtitles and hears a blocked word that got through, **Copy diagnostics** now notes when it happened and whether the subtitles held the word. It never names the word.
 - On other sites, **Copy diagnostics** now counts blocked words whose mute started late or came too late, and logs how late each one was, to show whether the 1.5 second delay is long enough. It never names the word.
+- On other sites, Hush now reads the video's subtitles when the player uses the browser's standard subtitle tracks, so it can mute words on time without delaying the audio. This needs a new permission, "scripting", which works only on the tab you start Hush on.
 
 ### Changed
 

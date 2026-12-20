@@ -1,7 +1,7 @@
 import type { Settings } from './settings';
 import type { Cue } from '../prime/ttml';
 
-/** Sent by the Prime Video and YouTube content scripts, relayed to the offscreen document for the captured tab. */
+/** Sent by the content scripts (Prime Video, YouTube, and the text-track script injected elsewhere), relayed to the offscreen document for the captured tab. */
 type SubtitlePayload =
   | { type: 'subs'; id: string; cues: Cue[] }
   | { type: 'caption'; text: string; mediaTime: number } // new text in the on-screen captions
