@@ -3,6 +3,7 @@
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
 <title>How Hush works</title>
+<script type="module" src="guide.js"></script>
 <link rel="icon" href="icons/icon-32.png" />
 <style>
   :root {
@@ -28,10 +29,27 @@
     font: 16px/1.6 system-ui, sans-serif;
   }
 
+  html {
+    scroll-behavior: smooth;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+  }
+
+  .layout {
+    display: grid;
+    grid-template-columns: 210px minmax(0, 760px);
+    gap: 56px;
+    justify-content: center;
+    padding: 0 24px;
+  }
+
   main {
-    max-width: 760px;
-    margin: 0 auto;
-    padding: 48px 24px 64px;
+    min-width: 0;
+    padding: 48px 0 64px;
   }
 
   a {
@@ -63,9 +81,43 @@
   }
 
   .lede {
-    margin: 0 0 32px;
+    margin: 0;
     color: var(--dim);
     font-size: 18px;
+  }
+
+  /* The banner: the popup's sound terrain (drawn by guide.ts) under the title, with made-up
+     speech rolling across it. Clicking it sends a coral band across, as a muted word does. */
+  .hero {
+    cursor: pointer;
+    position: relative;
+    margin-bottom: 40px;
+    padding: 28px 32px 32px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: radial-gradient(120% 90% at 50% 100%, #15333a, var(--bg) 70%);
+    overflow: hidden;
+    isolation: isolate;
+  }
+
+  .hero canvas {
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    width: 100%;
+    height: 100%;
+    /* The land runs behind the text, kept faint there so the text stays easy to read. */
+    mask-image: linear-gradient(to bottom, rgb(0 0 0 / 0.15), rgb(0 0 0 / 0.6) 55%, #000);
+  }
+
+  .hero .lede {
+    max-width: 560px;
+  }
+
+  @media (max-width: 600px) {
+    .hero {
+      padding: 24px 20px 28px;
+    }
   }
 
   h2 {
@@ -102,23 +154,205 @@
     font-size: 14px;
   }
 
-  nav {
+  h2 {
+    scroll-margin-top: 24px;
+  }
+
+  /* The sidebar: sticks beside the page on wide windows and becomes a menu at the top on narrow ones. */
+  .toc {
+    position: sticky;
+    top: 0;
+    align-self: start;
     display: flex;
-    flex-wrap: wrap;
-    gap: 8px 18px;
-    padding: 12px 16px;
-    border-radius: 10px;
-    background: var(--card);
-    font-size: 14px;
+    flex-direction: column;
+    height: 100vh;
+    padding: 52px 0 28px;
   }
 
-  nav a {
+  .toc .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 28px;
+    color: var(--text);
+    font-size: 17px;
+    font-weight: 700;
     text-decoration: none;
-    font-weight: 600;
   }
 
-  nav a:hover {
-    text-decoration: underline;
+  .toc .brand img {
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+  }
+
+  .toc-label {
+    margin: 0 0 10px;
+    color: var(--dim);
+    font-size: 12px;
+    font-weight: 650;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .toc ol {
+    position: relative;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-left: 2px solid var(--line);
+    counter-reset: toc;
+  }
+
+  /* The rail fills down to the bottom of the current section's link (--rail, set by guide.ts). */
+  .toc ol::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -2px;
+    width: 2px;
+    height: var(--rail, 0px);
+    background: color-mix(in srgb, var(--teal) 40%, transparent);
+    transition: height 0.25s linear;
+  }
+
+  .toc li {
+    counter-increment: toc;
+  }
+
+  /* Pulled left over the rail, so the current link's bar covers it exactly. */
+  .toc ol a {
+    position: relative;
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    margin-left: -2px;
+    padding: 7px 12px 7px 14px;
+    border-radius: 0 8px 8px 0;
+    color: var(--dim);
+    font-size: 14px;
+    font-weight: 550;
+    text-decoration: none;
+    transition: color 0.15s, background-color 0.15s, transform 0.15s;
+  }
+
+  .toc ol a::before {
+    content: counter(toc, decimal-leading-zero);
+    color: var(--line);
+    font: 600 11px ui-monospace, monospace;
+    transition: color 0.15s;
+  }
+
+  .toc ol a:hover {
+    background: var(--card);
+    color: var(--text);
+    transform: translateX(3px);
+  }
+
+  .toc ol a:hover::before {
+    color: var(--teal);
+  }
+
+  /* The section being read, set by guide.ts. */
+  .toc ol a[aria-current] {
+    background: var(--card);
+    color: var(--teal);
+    box-shadow: inset 2px 0 0 var(--teal);
+  }
+
+  /* Its bar sits on the rail, so it does not shift on hover. */
+  .toc ol a[aria-current]:hover {
+    transform: none;
+  }
+
+  .toc ol a[aria-current]::before {
+    color: var(--teal);
+  }
+
+  .toc .top {
+    margin-top: auto;
+    color: var(--dim);
+    font-size: 13px;
+    text-decoration: none;
+  }
+
+  .toc .top:hover {
+    color: var(--teal);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .toc ol a,
+    .toc ol a::before,
+    .toc ol::before {
+      transition: none;
+    }
+
+    .toc ol a:hover {
+      transform: none;
+    }
+  }
+
+  /* Narrow windows: the sidebar's pieces join the page, links above it and the footer below. */
+  @media (max-width: 1000px) {
+    .layout {
+      display: flex;
+      flex-direction: column;
+      max-width: 808px;
+      margin: 0 auto;
+    }
+
+    .toc {
+      display: contents;
+    }
+
+    .toc-label {
+      margin-top: 32px;
+    }
+
+    main {
+      order: 1;
+    }
+
+    .toc footer {
+      order: 2;
+      margin: 0 0 48px;
+      padding-top: 20px;
+      font-size: 14px;
+    }
+
+    .toc .brand,
+    .toc .top {
+      display: none;
+    }
+
+    .toc ol {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+      padding: 8px;
+      border: 0;
+      border-radius: 10px;
+      background: var(--card);
+    }
+
+    .toc ol::before {
+      display: none;
+    }
+
+    .toc ol a {
+      margin-left: 0;
+      padding: 4px 10px;
+      border-radius: 8px;
+    }
+
+    .toc ol a::before {
+      display: none;
+    }
+
+    main {
+      padding-top: 32px;
+      padding-bottom: 40px;
+    }
   }
 
   .grid {
@@ -291,32 +525,159 @@
     margin-bottom: 6px;
   }
 
-  footer {
-    margin-top: 56px;
-    padding-top: 20px;
+  .notice {
+    margin: 0 0 16px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background: var(--card);
+    border-left: 3px solid var(--warn);
+  }
+
+  .notice p {
+    margin: 0;
+  }
+
+  .wordgroup {
+    margin-bottom: 8px;
+    border-radius: 10px;
+    background: var(--card);
+  }
+
+  .wordgroup summary {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 18px;
+    border-radius: 10px;
+    font-weight: 600;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .wordgroup summary::-webkit-details-marker {
+    display: none;
+  }
+
+  /* A chevron that turns down when the section is open. */
+  .wordgroup summary::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-right: 2px solid var(--teal);
+    border-bottom: 2px solid var(--teal);
+    transform: rotate(-45deg);
+    transition: transform 0.15s;
+  }
+
+  .wordgroup[open] summary::before {
+    transform: rotate(45deg);
+  }
+
+  .wordgroup summary:hover {
+    background: var(--line);
+  }
+
+  .wordgroup .count {
+    margin-left: auto;
+    color: var(--dim);
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .wordgroup .wordlist {
+    padding: 14px 18px 18px;
+    border-top: 1px solid var(--line);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .wordgroup summary::before {
+      transition: none;
+    }
+  }
+
+  .wordlist {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  /* Each word stays smeared sideways, as in the popup, until pointed at or focused. */
+  .wordlist li {
+    padding: 2px 10px;
+    border-radius: 99px;
+    background: var(--line);
+    font: 14px ui-monospace, monospace;
+    filter: url(#smear);
+    cursor: default;
+  }
+
+  .wordlist li:hover,
+  .wordlist li:focus {
+    filter: none;
+  }
+
+  .defs {
+    position: absolute;
+    width: 0;
+    height: 0;
+  }
+
+  .toc footer {
+    margin-top: 16px;
+    padding-top: 16px;
     border-top: 1px solid var(--line);
     color: var(--dim);
-    font-size: 14px;
+    font-size: 12.5px;
+    line-height: 1.55;
+  }
+
+  .toc footer p {
+    margin: 8px 0 0;
   }
 </style>
 
-<main>
-  <header>
-    <img src="icons/icon-128.png" alt="" />
-    <h1>How Hush works</h1>
-  </header>
-  <p class="lede">Hush mutes the words you choose in a tab's audio, such as profanity in a movie or spoilers in a game
-    recap. Speech is recognized on your computer, so audio never leaves it.</p>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <filter id="smear" x="-10%" width="120%"><feGaussianBlur stdDeviation="4 0.6" /></filter>
+</svg>
 
-  <nav aria-label="On this page">
-    <a href="#where">Where it works</a>
-    <a href="#start">Getting started</a>
-    <a href="#words">Your word lists</a>
-    <a href="#spoilers">Spoilers</a>
-    <a href="#methods">How it mutes</a>
-    <a href="#limits">Good to know</a>
-    <a href="#privacy">Privacy</a>
-  </nav>
+<div class="layout">
+  <aside class="toc">
+    <a class="brand" href="#top"><img src="icons/icon-128.png" alt="" />Hush</a>
+    <nav aria-labelledby="toc-label">
+      <p class="toc-label" id="toc-label">On this page</p>
+      <ol>
+        <li><a href="#where">Where it works</a></li>
+        <li><a href="#start">Getting started</a></li>
+        <li><a href="#words">Your word lists</a></li>
+        <li><a href="#builtin">The built-in list</a></li>
+        <li><a href="#spoilers">Spoilers</a></li>
+        <li><a href="#methods">How it mutes</a></li>
+        <li><a href="#limits">Good to know</a></li>
+        <li><a href="#privacy">Privacy</a></li>
+      </ol>
+    </nav>
+    <a class="top" href="#top">↑ Back to top</a>
+    <footer>
+      Hush is free and open source. <a href="https://github.com/sethmfuller/hush" target="_blank" rel="noopener">Source
+        code</a> · <a href="https://github.com/sethmfuller/hush/issues" target="_blank" rel="noopener">Report a
+        problem</a> · <a href="https://www.buymeacoffee.com/seth12345" target="_blank" rel="noopener">Buy me a burger</a>
+      <p>Hush is not affiliated with Amazon, Prime Video, Google or YouTube.</p>
+    </footer>
+  </aside>
+
+<main id="top">
+  <section class="hero">
+    <canvas id="hero-terrain" aria-hidden="true"></canvas>
+    <header>
+      <img src="icons/icon-128.png" alt="" />
+      <h1>How Hush works</h1>
+    </header>
+    <p class="lede">Hush mutes the words you choose in a tab's audio, such as profanity in a movie or spoilers in a game
+      recap. Speech is recognized on your computer, so audio never leaves it.</p>
+  </section>
 
   <h2 id="where">Where it works</h2>
   <p>Hush works on any Chrome tab that plays sound. On Prime Video and YouTube it does better, because it can read the
@@ -404,7 +765,7 @@
     On Prime Video, turning captions on gives Hush a backup if the subtitle file doesn't match.</p>
 
   <h2 id="words">Your word lists</h2>
-  <p>Hush comes with a list of common profanity and slurs. Open <b>Edit blocked words</b> in the popup to add or remove
+  <p>Hush comes with a <a href="#builtin">built-in list</a> of profanity, slurs and other words. Open <b>Edit blocked words</b> in the popup to add or remove
     entries. The words are blurred until you point at one. Changes are saved straight away and apply to a running session too. When an update improves the built-in
     list, you get the improvements and keep your own changes.</p>
   <div class="grid">
@@ -425,6 +786,18 @@
       <p><b>Reset to defaults</b> restores the built-in list.</p>
     </div>
   </div>
+
+  <h2 id="builtin">The built-in list</h2>
+  <div class="notice">
+    <p><b>This list is deliberately strict.</b> Hush aims to keep what you hear as clean as possible, so the list goes
+      well beyond swearing: it also mutes mild words and stand-ins, religious exclamations and body parts, and some
+      words that have everyday meanings too, so now and then it mutes a word nobody meant anything by. Remove any you
+      don't mind in <b>Edit blocked words</b>.</p>
+  </div>
+  <p class="dim">Open a section to see its words. Each word is blurred until you point at it. <code>*</code> stands for any letters, so an entry ending
+    in <code>*</code> also covers longer words that start the same way. A phrase is muted only when its words come
+    together.</p>
+  <!-- built-in word list -->
 
   <h2 id="spoilers">Spoilers</h2>
   <p>Behind on a show or a season? Open <b>Spoilers</b> in the popup and add what you don't want to hear yet: a
@@ -472,12 +845,7 @@
     report. It holds Hush's version, your browser version, the site's name, what Hush was doing and recent events. Your
     word lists are counted, not copied, and nothing is sent unless you paste it somewhere yourself.</p>
 
-  <footer>
-    Hush is free and open source. <a href="https://github.com/sethmfuller/hush" target="_blank" rel="noopener">Source
-      code</a> · <a href="https://github.com/sethmfuller/hush/issues" target="_blank" rel="noopener">Report a
-      problem</a> · <a href="https://www.buymeacoffee.com/seth12345" target="_blank" rel="noopener">Buy me a burger</a>
-    <p style="margin-top:8px">Hush is not affiliated with Amazon, Prime Video, Google or YouTube.</p>
-  </footer>
 </main>
+</div>
 
 </html>

@@ -71,6 +71,8 @@ export interface Terrain {
   setLevel(level: number): void;
   /** A word was muted. */
   pulse(): void;
+  /** Stops drawing while paused, such as while the canvas is scrolled out of view. */
+  setPaused(paused: boolean): void;
 }
 
 function compile(gl: WebGLRenderingContext, type: number, source: string): WebGLShader | null {
@@ -140,6 +142,7 @@ export function createTerrain(canvas: HTMLCanvasElement): Terrain | null {
   const bands: number[] = []; // start times in seconds
   let last = performance.now();
   let frame = 0;
+  let paused = false;
 
   function draw(now: number): void {
     const dt = Math.min((now - last) / 1000, 0.1);
@@ -178,7 +181,7 @@ export function createTerrain(canvas: HTMLCanvasElement): Terrain | null {
   function loop(): void {
     // performance.now(), not the frame's timestamp, so band ages share pulse()'s clock.
     draw(performance.now());
-    frame = still.matches ? 0 : requestAnimationFrame(loop);
+    frame = still.matches || paused ? 0 : requestAnimationFrame(loop);
   }
 
   function wake(): void {
@@ -188,7 +191,7 @@ export function createTerrain(canvas: HTMLCanvasElement): Terrain | null {
       bands.length = 0;
       last = performance.now();
       draw(last);
-    } else if (!frame) {
+    } else if (!frame && !paused) {
       last = performance.now();
       frame = requestAnimationFrame(loop);
     }
@@ -218,6 +221,14 @@ export function createTerrain(canvas: HTMLCanvasElement): Terrain | null {
       if (still.matches) return;
       if (bands.length === MAX_BANDS) bands.shift();
       bands.push(performance.now() / 1000);
+    },
+    setPaused(next) {
+      if (next === paused) return;
+      paused = next;
+      if (paused) {
+        cancelAnimationFrame(frame);
+        frame = 0;
+      } else wake();
     },
   };
 }

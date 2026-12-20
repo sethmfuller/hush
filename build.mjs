@@ -50,6 +50,7 @@ const entries = {
   'service-worker': 'src/background/service-worker.ts',
   offscreen: 'src/offscreen/offscreen.ts',
   popup: 'src/popup/popup.ts',
+  guide: 'src/guide/guide.ts',
   'tap-worklet': 'src/offscreen/tap-worklet.ts',
   'sherpa-worker': 'src/recognizer/sherpa-worker.ts',
 };
@@ -72,13 +73,27 @@ const contentOptions = {
   entryPoints: { 'prime-hook': 'src/prime/hook-main.ts', 'prime-content': 'src/prime/content.ts', 'youtube-hook': 'src/youtube/hook-main.ts', 'youtube-content': 'src/youtube/content.ts' },
 };
 
+// The guide shows the built-in word list, which lives only in src/shared/blocked-words.ts: bundle
+// the renderer in memory and run it here.
+async function guideHtml() {
+  const { outputFiles } = await build({
+    stdin: { contents: "export { fillGuide } from './src/guide/word-list.ts'; export { DEFAULT_WORD_GROUPS } from './src/shared/blocked-words.ts';", resolveDir: '.', loader: 'ts' },
+    bundle: true,
+    format: 'esm',
+    platform: 'node',
+    write: false,
+  });
+  const { fillGuide, DEFAULT_WORD_GROUPS } = await import(`data:text/javascript;base64,${Buffer.from(outputFiles[0].contents).toString('base64')}`);
+  return fillGuide(await readFile('src/guide/guide.html', 'utf8'), DEFAULT_WORD_GROUPS);
+}
+
 async function copyStatic() {
   await cp('public', OUT, { recursive: true });
   await mkdir(`${OUT}/speech`, { recursive: true });
   for (const [, to, hash] of SPEECH) await cp(cached(hash), `${OUT}/${to}`);
   await cp('src/offscreen/offscreen.html', `${OUT}/offscreen.html`);
   await cp('src/popup/popup.html', `${OUT}/popup.html`);
-  await cp('src/guide/guide.html', `${OUT}/guide.html`);
+  await writeFile(`${OUT}/guide.html`, await guideHtml(), 'utf8');
   // The recognizer's licenses (Apache 2.0, MIT) require their text to ship with the build.
   for (const f of ['LICENSE', 'THIRD_PARTY_NOTICES.txt']) await cp(f, `${OUT}/${f}`);
   // package.json holds the only version number; bump it with `npm version`.
