@@ -1,0 +1,24 @@
+name: Feature request
+description: Suggest a concrete improvement to Hush.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: For an early idea you'd like to talk through, [Discussions](https://github.com/sethmfuller/hush/discussions/categories/ideas) is a better place.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would it solve?
+      placeholder: When I watch on Netflix, the audio delay makes…
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would you like Hush to do?
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Anything you've tried instead?
