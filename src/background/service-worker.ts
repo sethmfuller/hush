@@ -73,6 +73,28 @@ async function refreshStalePage(tabId: number): Promise<void> {
   await sendToOffscreen({ target: 'offscreen', type: 'subs-note', text: 'Hush refreshed this page so it could read its subtitles.' }, 1).catch(() => {});
 }
 
+/**
+ * On a site without its own scripts, read the video's HTML5 text track instead. The script is
+ * injected under the activeTab grant that starting Hush gives, so it needs no host permission,
+ * and lasts until the page loads again. Pages Chrome keeps extensions out of are skipped.
+ */
+async function injectTextTracks(tabId: number): Promise<void> {
+  try {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['texttrack-content.js'] });
+  } catch (err) {
+    diagLog(`could not look for subtitle tracks: ${err instanceof Error ? err.message : String(err)}`);
+  }
+}
+
+/** Has the page send what it knows about its subtitles: its own scripts are asked, other pages get the text-track script. */
+async function askForSubtitles(tabId: number): Promise<void> {
+  const tab = await chrome.tabs.get(tabId).catch(() => null);
+  if (!tab) return;
+  if (!hasSubtitleScripts(tab.url)) return injectTextTracks(tabId);
+  // Fails on pages whose scripts are stale, which are refreshed.
+  await chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => refreshStalePage(tabId).catch(() => {}));
+}
+
 async function start(tabId: number, tabTitle: string): Promise<StartResult> {
   try {
     if (await getSession()) await stop();
@@ -89,9 +111,7 @@ async function start(tabId: number, tabTitle: string): Promise<StartResult> {
     await setBadge('ON');
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     if (tab) diagLog(`window at start: ${await windowState(tab.windowId)}`);
-    // Ask the page for subtitles it already found. Fails on sites without an adapter, and on
-    // pages whose scripts are stale, which are refreshed.
-    chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => void refreshStalePage(tabId).catch(() => {}));
+    void askForSubtitles(tabId);
     return { error: null };
   } catch (err) {
     console.error('start failed', err);
@@ -171,12 +191,15 @@ chrome.storage.onChanged.addListener((changes, area) => {
 });
 
 // A captured page that loads again (a refresh, or opening another page in the tab) has new
-// scripts that do not know the tab is captured, so tell them.
-chrome.tabs.onUpdated.addListener((tabId, info) => {
+// scripts that do not know the tab is captured, so tell them. An injected text-track script is
+// gone with the old page, so inject it again; Chrome refuses if the activeTab grant has lapsed.
+chrome.tabs.onUpdated.addListener((tabId, info, tab) => {
   if (info.status !== 'complete') return;
   void (async () => {
     const s = await getSession();
-    if (s && s.tabId === tabId) chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => {});
+    if (!s || s.tabId !== tabId) return;
+    if (hasSubtitleScripts(tab.url)) chrome.tabs.sendMessage(tabId, { target: 'content', type: 'resend' } satisfies Message).catch(() => {});
+    else await injectTextTracks(tabId);
   })();
 });
 

@@ -4,6 +4,7 @@ A Chrome extension that mutes words you choose in any tab's audio, such as profa
 
 - **Works on most sites with sound.** Audio plays about 1.5 seconds behind the video, which gives Hush time to hear a word before you do.
 - **No delay on Prime Video and YouTube when subtitles are available.** Hush uses them to find blocked words ahead of time. It also replaces those words with `___` in on-screen captions.
+- **No delay on many other sites too**, when the video player uses the browser's standard subtitle tracks and the video has English ones. Hush reads them even if they are switched off. It reads only a player on the page itself, not one embedded from another site, and doesn't blank words in the captions there.
 - **Your own word list.** Add or remove words and phrases in the popup, with `*` as a wildcard.
 - **Spoiler muting.** Behind on a show or a game? Add character names, team names or phrases like "who wins", and Hush mutes them until you switch spoilers off.
 

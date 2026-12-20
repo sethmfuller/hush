@@ -139,6 +139,18 @@ describe('SubtitleSync', () => {
     expect(s.state).toBe('locked');
     expect(s.estimate.offset).toBeCloseTo(0.2, 6);
   });
+  it('grows a file sent again with more cues, keeping its sync', () => {
+    const s = new SubtitleSync();
+    s.add('track', cues.slice(0, 3));
+    hearAll(s);
+    expect(s.state).toBe('locked');
+    s.add('track', cues);
+    expect(s.cues).toBe(cues);
+    expect(s.state).toBe('locked');
+    expect(s.estimate.offset).toBeCloseTo(0.2, 6);
+    s.add('track', cues.slice(0, 1)); // fewer cues: a repeat of an older message
+    expect(s.cues).toBe(cues);
+  });
   it('keeps a confirmed file when another one is prefetched', () => {
     const s = new SubtitleSync();
     s.add('a', cues);

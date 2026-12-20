@@ -70,7 +70,7 @@ const options = {
 const contentOptions = {
   ...options,
   format: 'iife',
-  entryPoints: { 'prime-hook': 'src/prime/hook-main.ts', 'prime-content': 'src/prime/content.ts', 'youtube-hook': 'src/youtube/hook-main.ts', 'youtube-content': 'src/youtube/content.ts' },
+  entryPoints: { 'prime-hook': 'src/prime/hook-main.ts', 'prime-content': 'src/prime/content.ts', 'youtube-hook': 'src/youtube/hook-main.ts', 'youtube-content': 'src/youtube/content.ts', 'texttrack-content': 'src/texttrack/content.ts' },
 };
 
 // The guide shows the built-in word list, which lives only in src/shared/blocked-words.ts: bundle

@@ -148,8 +148,16 @@ export class SubtitleSync {
 
   constructor(private maxSets = 6, private maxMisses = 8) {}
 
+  /**
+   * A file seen before is not added again. A player that adds cues to a text track as the video
+   * loads sends the same id with more cues: those replace the old ones, and the sync found so far is kept.
+   */
   add(id: string, cues: Cue[]): void {
-    if (this.sets.some((s) => s.id === id)) return;
+    const known = this.sets.find((s) => s.id === id);
+    if (known) {
+      if (cues.length > known.cues.length) known.cues = cues;
+      return;
+    }
     const set: SubSet = { id, cues, est: new OffsetEstimator(), misses: 0 };
     this.sets.push(set);
     if (this.sets.length > this.maxSets) this.sets.splice(this.sets.findIndex((s) => s !== this.active), 1);
