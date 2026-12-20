@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { compileBlocklist, findBlocked, normalizeToken, parseNewWords, WordMatcher } from '../src/muter/match';
+import { compileBlocklist, findBlocked, MAX_UTTERANCE_GAP_SEC, normalizeToken, parseNewWords, WordMatcher } from '../src/muter/match';
 
 describe('parseNewWords', () => {
   it('splits on commas, trims, lowercases, dedupes', () => {
@@ -138,5 +138,81 @@ describe('WordMatcher', () => {
     const timed = new WordMatcher(compileBlocklist(['who wins']));
     const words = [{ text: 'who', start: 1, end: 1.2 }, { text: 'wins', start: 1.3, end: 1.6 }];
     expect(timed.process(words)).toEqual([{ text: 'who wins', start: 1, end: 1.6 }]);
+  });
+});
+
+describe('WordMatcher across utterances', () => {
+  // Words said 0.4 s apart from `at`, each lasting 0.3 s.
+  const said = (at: number, ...t: string[]) => t.map((text, i) => ({ text, start: at + i * 0.4, end: at + i * 0.4 + 0.3 }));
+  const mk = () => new WordMatcher(compileBlocklist(['the winner is', 'heck']));
+
+  it('finds a phrase split across two utterances, spanning its words', () => {
+    const m = mk();
+    const first = said(10, 'and', 'the', 'winner');
+    expect(m.process(first)).toEqual([]);
+    m.endUtterance(first);
+    // The next utterance starts 1 s after "winner" ended.
+    expect(m.process(said(11.1 + 1, 'is', 'bob'))).toEqual([{ text: 'the winner is', start: 10.4, end: 12.4 }]);
+  });
+
+  it('reports it once while the next utterance grows', () => {
+    const m = mk();
+    const first = said(10, 'the', 'winner');
+    m.endUtterance(first);
+    expect(m.process(said(11.5, 'is'))).toHaveLength(1);
+    expect(m.process(said(11.5, 'is', 'bob'))).toEqual([]);
+    expect(m.process(said(11.5, 'is', 'bob', 'smith'))).toEqual([]);
+  });
+
+  it('waits for enough words of the next utterance', () => {
+    const m = mk();
+    m.endUtterance(said(10, 'and', 'the'));
+    expect(m.process(said(11, 'winner'))).toEqual([]);
+    expect(m.process(said(11, 'winner', 'is')).map((x) => x.text)).toEqual(['the winner is']);
+  });
+
+  it('ignores a gap longer than the limit', () => {
+    const m = mk();
+    const first = said(10, 'the', 'winner');
+    m.endUtterance(first);
+    const lastEnd = first.at(-1)!.end;
+    expect(m.process(said(lastEnd + MAX_UTTERANCE_GAP_SEC + 0.1, 'is', 'bob'))).toEqual([]);
+    const again = mk();
+    again.endUtterance(first);
+    expect(again.process(said(lastEnd + MAX_UTTERANCE_GAP_SEC - 0.1, 'is', 'bob'))).toHaveLength(1);
+  });
+
+  it('does not report again a phrase that was wholly in the previous utterance', () => {
+    const m = mk();
+    const first = said(10, 'the', 'winner', 'is');
+    expect(m.process(first)).toHaveLength(1);
+    m.endUtterance(first);
+    expect(m.process(said(12, 'bob', 'smith'))).toEqual([]);
+  });
+
+  it('keeps reporting words within the new utterance as before', () => {
+    const m = mk();
+    m.endUtterance(said(10, 'oh'));
+    expect(m.process(said(11, 'oh', 'heck')).map((x) => x.text)).toEqual(['heck']);
+  });
+
+  it('needs times to judge the gap', () => {
+    const m = mk();
+    m.endUtterance([{ text: 'the' }, { text: 'winner' }]);
+    expect(m.process([{ text: 'is' }])).toEqual([]);
+  });
+
+  it('forgets the previous utterance on reset', () => {
+    const m = mk();
+    m.endUtterance(said(10, 'the', 'winner'));
+    m.reset();
+    expect(m.process(said(11, 'is'))).toEqual([]);
+  });
+
+  it('looks only at the last words of a long utterance', () => {
+    const m = mk();
+    const long = said(0, 'the', 'winner', 'a', 'b', 'c', 'd', 'e', 'f');
+    m.endUtterance(long);
+    expect(m.process(said(long.at(-1)!.end + 1, 'is'))).toEqual([]);
   });
 });

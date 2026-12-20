@@ -182,7 +182,7 @@ function onRecognizerEvent(kind: 'partial' | 'final', words: { text: string; sta
     changed = true;
   }
   if (changed) applyAutomation();
-  if (kind === 'final') matcher.reset();
+  if (kind === 'final') matcher.endUtterance(words);
 }
 
 async function startRecognizer(): Promise<void> {
