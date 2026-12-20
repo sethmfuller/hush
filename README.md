@@ -1,6 +1,13 @@
 # <img src="public/icons/icon-48.png" width="32" alt="" /> Hush
 
+[![Chrome Web Store](https://img.shields.io/chrome-web-store/v/hhmopoeplfgkodmgkejjihheeokkadjh?label=Chrome%20Web%20Store)](https://chromewebstore.google.com/detail/hush/hhmopoeplfgkodmgkejjihheeokkadjh)
+[![Users](https://img.shields.io/chrome-web-store/users/hhmopoeplfgkodmgkejjihheeokkadjh)](https://chromewebstore.google.com/detail/hush/hhmopoeplfgkodmgkejjihheeokkadjh)
+[![CI](https://github.com/sethmfuller/hush/actions/workflows/ci.yml/badge.svg)](https://github.com/sethmfuller/hush/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
 A Chrome extension that mutes words you choose in any tab's audio, such as profanity in a video. Speech is recognized on your computer, so audio never leaves it.
+
+<img src="store/screenshot-1-subtitles.png" width="720" alt="Hush muting a word in a video's captions on a streaming site, with the popup showing it is using subtitles with no delay" />
 
 - **Works on most sites with sound.** Audio plays about 1.5 seconds behind the video, which gives Hush time to hear a word before you do.
 - **No delay on Prime Video and YouTube when subtitles are available.** Hush uses them to find blocked words ahead of time. It also replaces those words with `___` in on-screen captions.
@@ -109,20 +116,11 @@ Hush captures the tab's audio, delays it, and passes an undelayed copy to [sherp
 
 ## Reporting a problem
 
-Click **Copy diagnostics** at the bottom of the popup and paste the result into a [new issue](https://github.com/sethmfuller/hush/issues). It holds Hush's version, your browser version, the site's name, what Hush was doing and recent events. Your word lists are counted, not copied.
+Click **Copy diagnostics** at the bottom of the popup and paste the result into a [bug report](https://github.com/sethmfuller/hush/issues/new?template=bug_report.yml). It holds Hush's version, your browser version, the site's name, what Hush was doing and recent events. Your word lists are counted, not copied.
 
 ## Contributing
 
-Issues and pull requests are welcome. Before you open a pull request, run:
-
-```bash
-npm run typecheck
-npm test
-```
-
-If users would notice your change, add a line under **Unreleased** in [CHANGELOG.md](CHANGELOG.md).
-
-`npm run watch` rebuilds the TypeScript as you edit. After each rebuild, reload the extension in `chrome://extensions`, then reload any open Prime Video tabs.
+Issues and pull requests are welcome, and so are reports of how Hush works on sites not listed above. [CONTRIBUTING.md](CONTRIBUTING.md) covers setting up, finding your way around the code and what to check before a pull request. Questions and ideas go in [Discussions](https://github.com/sethmfuller/hush/discussions), and security problems through [private reporting](SECURITY.md). Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
 
 Please keep real blocked words out of tests and issues. The built-in list in `src/shared/blocked-words.ts` is the only place for them.
 

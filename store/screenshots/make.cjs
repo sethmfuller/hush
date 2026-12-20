@@ -11,6 +11,8 @@ const plan = {
   4: { title: 'Weekend Getaway', subs: { mode: 'subtitles', delaySec: 0, text: subsText }, spoilers: [], on: false, added: ['darn it', 'heck', 'oh my gosh'], open: '#words', reveal: 3, file: 'screenshot-4-word-list.png' },
   5: { title: 'Movie night', subs: { mode: 'delay', delaySec: 1.5, text: 'No subtitles found on this page.' }, spoilers: [], on: false, file: 'screenshot-5-private.png' },
   marquee: { title: 'The Long Road Home · Episode 3', subs: { mode: 'subtitles', delaySec: 0, text: subsText }, spoilers: [], on: false, page: 'marquee.html', size: { width: 1400, height: 560 }, file: 'promo-marquee-1400x560.png' },
+  // Upload by hand in the repository's Settings → General → Social preview.
+  social: { title: 'The Long Road Home · Episode 3', subs: { mode: 'subtitles', delaySec: 0, text: subsText }, spoilers: [], on: false, page: 'marquee.html', size: { width: 1280, height: 640 }, file: 'social-preview-1280x640.png' },
 };
 (async () => {
   const ctx = await chromium.launchPersistentContext('', { channel: 'chromium', headless: true, viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, args: [`--disable-extensions-except=${ext}`, `--load-extension=${ext}`] });

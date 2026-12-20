@@ -1,0 +1,11 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Ask a question
+    url: https://github.com/sethmfuller/hush/discussions/categories/q-a
+    about: How to use Hush, where it works, why it did something.
+  - name: Share an idea
+    url: https://github.com/sethmfuller/hush/discussions/categories/ideas
+    about: Talk through an idea before it becomes a feature request.
+  - name: Report a security problem
+    url: https://github.com/sethmfuller/hush/security/advisories/new
+    about: Report it privately, not in a public issue.

@@ -53,7 +53,9 @@ Hush is not affiliated with Amazon, Prime Video, Google or YouTube.
 | Small promo tile | `promo-small-440x280.png` | 440 × 280 |
 | Marquee promo tile | `promo-marquee-1400x560.png` | 1400 × 560 |
 
-The screenshots show the real popup running on a test page with made-up dialogue. To redraw them after the popup changes, build into a spare folder, copy `shot.html`, `shot.js`, `marquee.html` and `marquee.js` from `store/screenshots/` into it, and run `node store/screenshots/make.cjs <that folder> store` (needs Playwright's Chromium and the Inter font). It redraws the five screenshots and the marquee tile; the small promo tile is not redrawn. The video scenes are drawn, not taken from any service, and the muted words and spoilers in them are harmless stand-ins. The word-list shot shows three harmless added words unsmeared, as on hover; the built-in words stay smeared, as the popup shows them. Don't name Netflix, Disney+ or Max in the listing until `test-plan.md` has been run on them.
+`social-preview-1280x640.png` is not for the store: it is the GitHub repository's social preview, uploaded in its **Settings → General → Social preview**.
+
+The screenshots show the real popup running on a test page with made-up dialogue. To redraw them after the popup changes, build into a spare folder, copy `shot.html`, `shot.js`, `marquee.html` and `marquee.js` from `store/screenshots/` into it, and run `node store/screenshots/make.cjs <that folder> store` (needs Playwright's Chromium and the Inter font). It redraws the five screenshots, the marquee tile and the GitHub social preview; the small promo tile is not redrawn. The video scenes are drawn, not taken from any service, and the muted words and spoilers in them are harmless stand-ins. The word-list shot shows three harmless added words unsmeared, as on hover; the built-in words stay smeared, as the popup shows them. Don't name Netflix, Disney+ or Max in the listing until `test-plan.md` has been run on them.
 
 **Official URL:** none. **Homepage URL:** `https://github.com/sethmfuller/hush`. **Support URL:** `https://github.com/sethmfuller/hush/issues`
 

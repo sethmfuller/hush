@@ -2,22 +2,25 @@
 <html lang="en">
 <meta charset="utf-8" />
 <title>Marquee</title>
-<!-- The 1400 × 560 marquee promo tile, drawn by make.cjs with the real popup on the right. -->
+<!-- The marquee promo tile (1400 × 560) and GitHub social preview (1280 × 640), drawn by make.cjs at the size of the page, with the real popup on the right. -->
 <style>
   * { box-sizing: border-box; margin: 0; }
-  body { width: 1400px; height: 560px; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e8f0f1;
+  body { width: 100vw; height: 100vh; overflow: hidden; font-family: Inter, system-ui, sans-serif; color: #e8f0f1;
     background: radial-gradient(ellipse 800px 500px at 20% 0%, #1d4650 0%, rgba(20,42,48,0) 70%), linear-gradient(180deg, #132a30 0%, #0a1316 100%); }
-  .brand { position: absolute; left: 96px; top: 120px; display: flex; align-items: center; gap: 22px; font-size: 64px; font-weight: 700; }
+  .text { position: absolute; left: 96px; top: 50%; transform: translateY(-50%); width: 820px; }
+  .brand { display: flex; align-items: center; gap: 22px; font-size: 64px; font-weight: 700; }
   .brand img { width: 88px; height: 88px; border-radius: 50%; }
-  h1 { position: absolute; left: 96px; top: 256px; width: 820px; font-size: 46px; line-height: 1.2; font-weight: 700; letter-spacing: -0.5px; }
+  h1 { margin-top: 42px; font-size: 46px; line-height: 1.2; font-weight: 700; letter-spacing: -0.5px; }
   h1 em { font-style: normal; color: #2fb5ad; }
-  p { position: absolute; left: 96px; top: 336px; width: 700px; font-size: 22px; line-height: 1.45; color: #93a9b0; }
-  #popup { position: absolute; left: 960px; width: 330px; border: 1px solid #263a43; border-radius: 12px; overflow: hidden; background: #101b20; box-shadow: 0 24px 70px rgba(0,0,0,.55); }
+  p { margin-top: 22px; width: 700px; font-size: 22px; line-height: 1.45; color: #93a9b0; }
+  #popup { position: absolute; right: 110px; width: 330px; border: 1px solid #263a43; border-radius: 12px; overflow: hidden; background: #101b20; box-shadow: 0 24px 70px rgba(0,0,0,.55); }
   #popup iframe { display: block; width: 328px; border: 0; }
 </style>
-<div class="brand"><img src="icons/icon-128.png" alt="" />Hush</div>
-<h1>Mute profanity in <em>any video</em></h1>
-<p>On YouTube, Prime Video and any tab with sound. Speech is recognized on your computer, so audio never leaves it.</p>
+<div class="text">
+  <div class="brand"><img src="icons/icon-128.png" alt="" />Hush</div>
+  <h1>Mute profanity in <em>any video</em></h1>
+  <p>On YouTube, Prime Video and any tab with sound. Speech is recognized on your computer, so audio never leaves it.</p>
+</div>
 <div id="popup"><iframe id="frame" src="popup.html"></iframe></div>
 <script src="marquee.js"></script>
 </html>
