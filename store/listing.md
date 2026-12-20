@@ -14,7 +14,7 @@ Hush mutes the words you choose in a browser tab's audio, such as profanity in a
 HOW IT WORKS
 • Works on most sites with sound. Hush plays the audio about 1.5 seconds behind the video, which gives it time to hear a word before you do.
 • No delay on Prime Video and YouTube when subtitles are available. Hush reads them to mute each word right on time, and blanks the word in the on-screen captions too.
-• Your own word list. A list of common profanity and slurs is included. Add or remove words and phrases, with * as a wildcard.
+• Your own word list. A deliberately strict built-in list is included: profanity, slurs, sexual terms and mild stand-ins, all shown blurred in the How Hush works guide. Add or remove words and phrases, with * as a wildcard.
 • Spoiler muting. Behind on a show or a game? Add team names, character names or phrases like "who wins", and Hush mutes them until you switch spoilers off.
 
 PRIVATE BY DESIGN

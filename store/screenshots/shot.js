@@ -30,6 +30,6 @@ window.fitPopup = () => {
   const h = f.contentDocument.documentElement.scrollHeight;
   f.style.height = `${h}px`;
   const box = document.getElementById('popup');
-  box.style.top = `${Math.max(40, Math.round(400 - (h + 2) / 2))}px`;
+  box.style.top = `${Math.max(16, Math.round(400 - (h + 2) / 2))}px`;
   return h;
 };
