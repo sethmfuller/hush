@@ -69,6 +69,10 @@
   .items li { display: flex; align-items: center; padding-left: 2px; }
   .items li + li { border-top: 1px solid var(--line); }
   .items li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  /* Blocked words stay smeared sideways until pointed at or their remove button has focus. */
+  #words .items li span { filter: url(#smear); }
+  #words .items li:hover span, #words .items li:focus-within span { filter: none; }
+  .defs { position: absolute; width: 0; height: 0; }
   .items button { flex: none; width: 28px; height: 26px; color: var(--dim); font-size: 16px; line-height: 1; }
   .items button:hover { color: var(--mute); }
   .items :focus-visible { outline-offset: -2px; }
@@ -145,5 +149,8 @@
   </div>
   <a id="support" href="https://www.buymeacoffee.com/seth12345" target="_blank" rel="noopener">🍔 Buy me a burger</a>
 </footer>
+<svg class="defs" aria-hidden="true" focusable="false">
+  <filter id="smear" x="-10%" width="120%"><feGaussianBlur stdDeviation="4 0.6" /></filter>
+</svg>
 <script type="module" src="popup.js"></script>
 </html>

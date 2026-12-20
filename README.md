@@ -46,7 +46,7 @@ Or press **Alt+Shift+H** to start or stop Hush on the current tab without openin
 
 **How Hush works**, at the bottom of the popup, opens a guide to where Hush works and how to use it. It also opens once when you first install Hush.
 
-To change the list, open **Edit blocked words** in the popup. **Reset to defaults** restores the built-in list. Hush saves only your changes to the built-in list, so when an update improves that list, you get the improvements and keep your changes. An entry can be a phrase of up to six words, such as `oh my gosh`.
+To change the list, open **Edit blocked words** in the popup. The words are blurred until you point at one. **Reset to defaults** restores the built-in list. Hush saves only your changes to the built-in list, so when an update improves that list, you get the improvements and keep your changes. An entry can be a phrase of up to six words, such as `oh my gosh`.
 
 ### Spoilers
 
