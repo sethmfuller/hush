@@ -2,14 +2,16 @@
 
 Everything needed to submit Hush to the Chrome Web Store, in the order the developer dashboard asks for it. Upload the `hush-<version>.zip` from the latest [release](https://github.com/sethmfuller/hush/releases/latest).
 
-The store takes the extension's name and summary from `public/manifest.json`: the summary is its `description`, at most 132 characters.
+The store takes the extension's name and summary from `public/manifest.json`: the summary is its `description`, at most 132 characters. Store search weighs the name most, so it carries the words people search for ("Hush – Mute Profanity in Videos", at most 75 characters); the toolbar tooltip (`action.default_title`), the popup and the guide still just say Hush. Changing either means uploading a new version.
 
 ## Store listing tab
 
 **Description**
 
 ```
-Hush mutes the words you choose in a browser tab's audio, such as profanity in a movie or a show. Speech is recognized on your computer, so audio never leaves it.
+Watch movies, shows and YouTube without the swearing. Hush is a profanity filter for your browser: it mutes the words you choose in a tab's audio, as you watch. Speech is recognized on your computer, so audio never leaves it.
+
+Family-friendly viewing, a clean movie night, or a show you're watching with the kids: pick the words, press Start, and Hush keeps them quiet.
 
 HOW IT WORKS
 • Works on most sites with sound. Hush plays the audio about 1.5 seconds behind the video, which gives it time to hear a word before you do.
@@ -46,10 +48,11 @@ Hush is not affiliated with Amazon, Prime Video, Google or YouTube.
 | Field | File | Size |
 | --- | --- | --- |
 | Store icon | `public/icons/icon-128.png` | 128 × 128 |
-| Screenshots | `screenshot-1-subtitles.png`, `screenshot-2-any-site.png`, `screenshot-3-spoilers.png` | 1280 × 800 |
+| Screenshots, in this order | `screenshot-1-subtitles.png`, `screenshot-2-any-site.png`, `screenshot-4-word-list.png`, `screenshot-5-private.png`, `screenshot-3-spoilers.png` | 1280 × 800 |
 | Small promo tile | `promo-small-440x280.png` | 440 × 280 |
+| Marquee promo tile | `promo-marquee-1400x560.png` | 1400 × 560 |
 
-The screenshots show the real popup running on a test page with made-up dialogue. To redraw them after the popup changes, build into a spare folder, copy `store/screenshots/shot.html` and `shot.js` into it, and run `node store/screenshots/make.cjs <that folder> store` (needs Playwright's Chromium and the Inter font). The video scenes are drawn, not taken from any service, and the muted words and spoilers in them are harmless stand-ins.
+The screenshots show the real popup running on a test page with made-up dialogue. To redraw them after the popup changes, build into a spare folder, copy `shot.html`, `shot.js`, `marquee.html` and `marquee.js` from `store/screenshots/` into it, and run `node store/screenshots/make.cjs <that folder> store` (needs Playwright's Chromium and the Inter font). It redraws the five screenshots and the marquee tile; the small promo tile is not redrawn. The video scenes are drawn, not taken from any service, and the muted words and spoilers in them are harmless stand-ins. The word-list shot shows three harmless added words unsmeared, as on hover; the built-in words stay smeared, as the popup shows them. Don't name Netflix, Disney+ or Max in the listing until `test-plan.md` has been run on them.
 
 **Official URL:** none. **Homepage URL:** `https://github.com/sethmfuller/hush`. **Support URL:** `https://github.com/sethmfuller/hush/issues`
 

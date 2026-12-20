@@ -18,6 +18,9 @@
   .person { position: absolute; bottom: 0; }
   .person b { display: block; margin: 0 auto; border-radius: 50%; }
   .person s { display: block; border-radius: 50% 50% 0 0 / 40% 40% 0 0; }
+  .checks { position: absolute; left: 80px; top: 62px; list-style: none; padding: 0; font-size: 28px; font-weight: 600; }
+  .checks li { display: flex; align-items: center; gap: 18px; margin-bottom: 30px; }
+  .checks li::before { content: '\2713'; flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; background: #2fb5ad; color: #06201f; font-size: 24px; font-weight: 800; }
   #popup { position: absolute; left: 866px; width: 330px; border: 1px solid #263a43; border-radius: 12px; overflow: hidden; background: #101b20; box-shadow: 0 24px 70px rgba(0,0,0,.55); }
   #popup iframe { display: block; width: 328px; border: 0; }
 </style>
