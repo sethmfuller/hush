@@ -22,6 +22,8 @@ CI (`.github/workflows/ci.yml`) runs `npm ci`, typecheck, lint, test and build o
 
 `recognizer-assets.yml` (run by hand with a new `tag`) builds the speech recognizer and publishes it with the model as a GitHub pre-release; see Build gotchas.
 
+Merge pull requests with **rebase and merge** only: never a merge commit or a squash merge. To bring a branch up to date or resolve a conflict, rebase it onto `main` rather than merging `main` into it.
+
 The version lives only in `package.json`: `public/manifest.json` must not set one, and `build.mjs` adds it to `dist/manifest.json`. Bump it with `npm version <x.y.z> --no-git-tag-version` so `package-lock.json` follows.
 
 After reloading the extension, also reload any Prime Video or YouTube tab, because its old content scripts are orphaned. Starting Hush on such a tab does this itself: when the tab does not answer `resend`, the service worker reloads it (capture carries on), and `tabs.onUpdated` sends `resend` again whenever the captured tab finishes loading.
