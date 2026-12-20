@@ -7,65 +7,297 @@
 <style>
   :root {
     color-scheme: dark;
-    --bg: #101b20; --card: #18272e; --line: #263a43;
-    --text: #e8f0f1; --dim: #93a9b0;
-    --teal: #2fb5ad; --mute: #ff8a66; --warn: #f0c264;
+    --bg: #101b20;
+    --card: #18272e;
+    --line: #263a43;
+    --text: #e8f0f1;
+    --dim: #93a9b0;
+    --teal: #2fb5ad;
+    --mute: #ff8a66;
+    --warn: #f0c264;
   }
-  * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 system-ui, sans-serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 48px 24px 64px; }
-  a { color: var(--teal); }
-  :focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
 
-  header { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; }
-  header img { width: 56px; height: 56px; border-radius: 50%; }
-  h1 { margin: 0; font-size: 34px; line-height: 1.15; }
-  .lede { margin: 0 0 32px; color: var(--dim); font-size: 18px; }
-  h2 { margin: 48px 0 12px; font-size: 22px; }
-  h3 { margin: 0 0 4px; font-size: 16px; }
-  p { margin: 0 0 12px; }
-  .dim { color: var(--dim); }
-  kbd, code { padding: 1px 6px; border-radius: 4px; background: var(--card); font: 14px ui-monospace, monospace; }
-  b.btn { padding: 1px 9px; border-radius: 99px; background: var(--teal); color: #06201f; font-size: 14px; }
+  * {
+    box-sizing: border-box;
+  }
 
-  nav { display: flex; flex-wrap: wrap; gap: 8px 18px; padding: 12px 16px; border-radius: 10px; background: var(--card); font-size: 14px; }
-  nav a { text-decoration: none; font-weight: 600; }
-  nav a:hover { text-decoration: underline; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 system-ui, sans-serif;
+  }
 
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; }
-  .card { padding: 16px 18px; border-radius: 10px; background: var(--card); }
-  .card p { margin: 0; color: var(--dim); font-size: 15px; }
+  main {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 48px 24px 64px;
+  }
 
-  .sites { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
-  .site { padding: 16px 18px; border-radius: 10px; background: var(--card); border-top: 3px solid var(--teal); }
-  .site.delay { border-top-color: var(--warn); }
-  .site h3 { display: flex; align-items: center; gap: 8px; font-size: 18px; }
-  .site .tag { display: inline-flex; align-items: center; gap: 6px; margin: 2px 0 8px; font-size: 13px; font-weight: 650; color: var(--teal); }
-  .site.delay .tag { color: var(--warn); }
-  .tag::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
-  .site p { margin: 0; color: var(--dim); font-size: 15px; }
+  a {
+    color: var(--teal);
+  }
 
-  table { width: 100%; border-collapse: collapse; margin: 16px 0 8px; font-size: 15px; }
-  th, td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
-  th { color: var(--dim); font-weight: 600; font-size: 13px; }
-  td:not(:first-child), th:not(:first-child) { text-align: center; }
-  .yes { color: var(--teal); font-weight: 650; }
-  .maybe { color: var(--dim); }
-  .no { color: var(--dim); }
-  .foot { font-size: 14px; color: var(--dim); }
+  :focus-visible {
+    outline: 2px solid var(--teal);
+    outline-offset: 2px;
+  }
 
-  ol.steps { margin: 0; padding: 0; list-style: none; counter-reset: step; }
-  ol.steps li { position: relative; margin-bottom: 14px; padding-left: 44px; counter-increment: step; }
-  ol.steps li::before { content: counter(step); position: absolute; left: 0; top: 0; width: 30px; height: 30px; border-radius: 50%; background: var(--card); color: var(--teal); font-weight: 700; text-align: center; line-height: 30px; }
+  header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-bottom: 12px;
+  }
 
-  .methods { margin: 0; padding: 0; list-style: none; }
-  .methods li { margin-bottom: 10px; padding: 14px 18px; border-radius: 10px; background: var(--card); }
-  .methods p { margin: 0; color: var(--dim); font-size: 15px; }
+  header img {
+    width: 56px;
+    height: 56px;
+    border-radius: 50%;
+  }
 
-  ul.plain { margin: 0; padding-left: 20px; }
-  ul.plain li { margin-bottom: 6px; }
+  h1 {
+    margin: 0;
+    font-size: 34px;
+    line-height: 1.15;
+  }
 
-  footer { margin-top: 56px; padding-top: 20px; border-top: 1px solid var(--line); color: var(--dim); font-size: 14px; }
+  .lede {
+    margin: 0 0 32px;
+    color: var(--dim);
+    font-size: 18px;
+  }
+
+  h2 {
+    margin: 48px 0 12px;
+    font-size: 22px;
+  }
+
+  h3 {
+    margin: 0 0 4px;
+    font-size: 16px;
+  }
+
+  p {
+    margin: 0 0 12px;
+  }
+
+  .dim {
+    color: var(--dim);
+  }
+
+  kbd,
+  code {
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: var(--card);
+    font: 14px ui-monospace, monospace;
+  }
+
+  b.btn {
+    padding: 1px 9px;
+    border-radius: 99px;
+    background: var(--teal);
+    color: #06201f;
+    font-size: 14px;
+  }
+
+  nav {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 18px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--card);
+    font-size: 14px;
+  }
+
+  nav a {
+    text-decoration: none;
+    font-weight: 600;
+  }
+
+  nav a:hover {
+    text-decoration: underline;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: 12px;
+  }
+
+  .card {
+    padding: 16px 18px;
+    border-radius: 10px;
+    background: var(--card);
+  }
+
+  .card p {
+    margin: 0;
+    color: var(--dim);
+    font-size: 15px;
+  }
+
+  .sites {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px;
+  }
+
+  .site {
+    padding: 16px 18px;
+    border-radius: 10px;
+    background: var(--card);
+    border-top: 3px solid var(--teal);
+  }
+
+  .site.delay {
+    border-top-color: var(--warn);
+  }
+
+  .site h3 {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 18px;
+  }
+
+  .site .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin: 2px 0 8px;
+    font-size: 13px;
+    font-weight: 650;
+    color: var(--teal);
+  }
+
+  .site.delay .tag {
+    color: var(--warn);
+  }
+
+  .tag::before {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .site p {
+    margin: 0;
+    color: var(--dim);
+    font-size: 15px;
+  }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0 8px;
+    font-size: 15px;
+  }
+
+  th,
+  td {
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--line);
+    text-align: left;
+  }
+
+  th {
+    color: var(--dim);
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  td:not(:first-child),
+  th:not(:first-child) {
+    text-align: center;
+  }
+
+  .yes {
+    color: var(--teal);
+    font-weight: 650;
+  }
+
+  .maybe {
+    color: var(--dim);
+  }
+
+  .no {
+    color: var(--dim);
+  }
+
+  .foot {
+    font-size: 14px;
+    color: var(--dim);
+  }
+
+  ol.steps {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    counter-reset: step;
+  }
+
+  ol.steps li {
+    position: relative;
+    margin-bottom: 14px;
+    padding-left: 44px;
+    counter-increment: step;
+  }
+
+  ol.steps li::before {
+    content: counter(step);
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--card);
+    color: var(--teal);
+    font-weight: 700;
+    text-align: center;
+    line-height: 30px;
+  }
+
+  .methods {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .methods li {
+    margin-bottom: 10px;
+    padding: 14px 18px;
+    border-radius: 10px;
+    background: var(--card);
+  }
+
+  .methods p {
+    margin: 0;
+    color: var(--dim);
+    font-size: 15px;
+  }
+
+  ul.plain {
+    margin: 0;
+    padding-left: 20px;
+  }
+
+  ul.plain li {
+    margin-bottom: 6px;
+  }
+
+  footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--line);
+    color: var(--dim);
+    font-size: 14px;
+  }
 </style>
 
 <main>
@@ -73,7 +305,8 @@
     <img src="icons/icon-128.png" alt="" />
     <h1>How Hush works</h1>
   </header>
-  <p class="lede">Hush mutes the words you choose in a tab's audio, such as profanity in a movie or spoilers in a game recap. Speech is recognized on your computer, so audio never leaves it.</p>
+  <p class="lede">Hush mutes the words you choose in a tab's audio, such as profanity in a movie or spoilers in a game
+    recap. Speech is recognized on your computer, so audio never leaves it.</p>
 
   <nav aria-label="On this page">
     <a href="#where">Where it works</a>
@@ -86,83 +319,165 @@
   </nav>
 
   <h2 id="where">Where it works</h2>
-  <p>Hush works on any Chrome tab that plays sound. On Prime Video and YouTube it does better, because it can read the subtitles.</p>
+  <p>Hush works on any Chrome tab that plays sound. On Prime Video and YouTube it does better, because it can read the
+    subtitles.</p>
   <div class="sites">
     <div class="site">
       <h3>Prime Video</h3>
       <div class="tag">Subtitles, no delay</div>
-      <p>primevideo.com and Amazon in the US, UK, Canada, Australia, Germany, France, Italy, Spain, India and Japan. English subtitles.</p>
+      <p>primevideo.com and Amazon in the US, UK, Canada, Australia, Germany, France, Italy, Spain, India and Japan.
+        English subtitles.</p>
     </div>
     <div class="site">
       <h3>YouTube</h3>
       <div class="tag">Subtitles, no delay</div>
-      <p>Videos and Shorts that have English captions, including auto-generated ones. Live streams and ads use the audio delay.</p>
+      <p>Videos and Shorts that have English captions, including auto-generated ones. Live streams and ads use the audio
+        delay.</p>
     </div>
     <div class="site delay">
       <h3>Everything else</h3>
       <div class="tag">Audio delay</div>
-      <p>Netflix, Disney+, Max, Hulu, podcasts and any other site. Audio plays about 1.5 seconds late so Hush hears a word before you do.</p>
+      <p>Netflix, Disney+, Max, Hulu, podcasts and any other site. Audio plays about 1.5 seconds late so Hush hears a
+        word before you do.</p>
     </div>
   </div>
 
   <table>
     <thead>
-      <tr><th>Site</th><th>Subtitle file</th><th>On-screen captions</th><th>Speech recognition</th></tr>
+      <tr>
+        <th>Site</th>
+        <th>Subtitle file</th>
+        <th>On-screen captions</th>
+        <th>Speech recognition</th>
+      </tr>
     </thead>
     <tbody>
-      <tr><td>Prime Video</td><td class="yes">Yes</td><td class="yes">Yes</td><td class="yes">Yes</td></tr>
-      <tr><td>YouTube</td><td class="yes">Yes</td><td class="no">Not needed*</td><td class="yes">Yes</td></tr>
-      <tr><td>Netflix, Disney+, Hulu, Max and others</td><td class="no">No</td><td class="no">No</td><td class="yes">Yes</td></tr>
+      <tr>
+        <td>Prime Video</td>
+        <td class="yes">Yes</td>
+        <td class="yes">Yes</td>
+        <td class="yes">Yes</td>
+      </tr>
+      <tr>
+        <td>YouTube</td>
+        <td class="yes">Yes</td>
+        <td class="no">Not needed*</td>
+        <td class="yes">Yes</td>
+      </tr>
+      <tr>
+        <td>Netflix, Disney+, Hulu, Max and others</td>
+        <td class="no">No</td>
+        <td class="no">No</td>
+        <td class="yes">Yes</td>
+      </tr>
     </tbody>
   </table>
-  <p class="foot">* YouTube's on-screen captions come from the same subtitle file. Hush still replaces blocked words in them with <code>___</code>. Hush supports English only for now, and Chrome's own pages, such as <code>chrome://</code> and the Web Store, can't be captured.</p>
+  <p class="foot">* YouTube's on-screen captions come from the same subtitle file. Hush still replaces blocked words in
+    them with <code>___</code>. Hush supports English only for now, and Chrome's own pages, such as
+    <code>chrome://</code> and the Web Store, can't be captured.
+  </p>
 
   <h2 id="start">Getting started</h2>
   <ol class="steps">
-    <li><h3>Open the tab with your video</h3><p class="dim">Start it playing, or have it ready to play.</p></li>
-    <li><h3>Click the Hush icon and press <b class="btn">Start</b></h3><p class="dim">Pin Hush from Chrome's puzzle-piece menu so the icon is always in your toolbar. Or press <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> to start or stop Hush on the current tab without opening it. While Hush is running, its icon shows <b>ON</b>.</p></li>
-    <li><h3>Watch as usual</h3><p class="dim">You can close the popup and Hush keeps running. Open it again to see which method it is using and how many words it has muted.</p></li>
-    <li><h3>Press <b class="btn">Stop</b> when you're done</h3><p class="dim">Hush also stops when you close the tab.</p></li>
+    <li>
+      <h3>Open the tab with your video</h3>
+      <p class="dim">Start it playing, or have it ready to play.</p>
+    </li>
+    <li>
+      <h3>Click the Hush icon and press <b class="btn">Start</b></h3>
+      <p class="dim">Pin Hush from Chrome's puzzle-piece menu so the icon is always in your toolbar. Or press
+        <kbd>Alt</kbd>+<kbd>Shift</kbd>+<kbd>H</kbd> to start or stop Hush on the current tab without opening it. While
+        Hush is running, its icon shows <b>ON</b>.
+      </p>
+    </li>
+    <li>
+      <h3>Watch as usual</h3>
+      <p class="dim">You can close the popup and Hush keeps running. Open it again to see which method it is using and
+        how many words it has muted.</p>
+    </li>
+    <li>
+      <h3>Press <b class="btn">Stop</b> when you're done</h3>
+      <p class="dim">Hush also stops when you close the tab.</p>
+    </li>
   </ol>
-  <p class="dim">On YouTube you don't need to turn captions on: Hush loads them out of sight and puts your setting back. On Prime Video, turning captions on gives Hush a backup if the subtitle file doesn't match.</p>
+  <p class="dim">On YouTube you don't need to turn captions on: Hush loads them out of sight and puts your setting back.
+    On Prime Video, turning captions on gives Hush a backup if the subtitle file doesn't match.</p>
 
   <h2 id="words">Your word lists</h2>
-  <p>Hush comes with a list of common profanity and slurs. Open <b>Edit blocked words</b> in the popup to add or remove entries. Changes are saved straight away and apply to a running session too. When an update improves the built-in list, you get the improvements and keep your own changes.</p>
+  <p>Hush comes with a list of common profanity and slurs. Open <b>Edit blocked words</b> in the popup to add or remove
+    entries. Changes are saved straight away and apply to a running session too. When an update improves the built-in
+    list, you get the improvements and keep your own changes.</p>
   <div class="grid">
-    <div class="card"><h3>Phrases</h3><p>An entry can be up to six words, such as <code>oh my gosh</code>.</p></div>
-    <div class="card"><h3>Wildcards</h3><p>Use <code>*</code> for any letters: <code>dang*</code> also matches <code>danged</code> and <code>dangit</code>.</p></div>
-    <div class="card"><h3>Several at once</h3><p>Separate entries with commas.</p></div>
-    <div class="card"><h3>Start over</h3><p><b>Reset to defaults</b> restores the built-in list.</p></div>
+    <div class="card">
+      <h3>Phrases</h3>
+      <p>An entry can be up to six words.</p>
+    </div>
+    <div class="card">
+      <h3>Wildcards</h3>
+      <p>Use <code>*</code> for any letters.</p>
+    </div>
+    <div class="card">
+      <h3>Several at once</h3>
+      <p>Separate entries with commas.</p>
+    </div>
+    <div class="card">
+      <h3>Start over</h3>
+      <p><b>Reset to defaults</b> restores the built-in list.</p>
+    </div>
   </div>
 
   <h2 id="spoilers">Spoilers</h2>
-  <p>Behind on a show or a season? Open <b>Spoilers</b> in the popup and add what you don't want to hear yet: a character's name, a team, or a phrase like <code>who wins</code> or <code>final score</code>. Adding the first one turns spoiler muting on. Uncheck <b>Mute spoilers</b> once you've caught up; the list is kept for next time.</p>
-  <p class="dim">Spoilers work best with subtitles, on Prime Video and YouTube, because subtitles spell out every name. Speech recognition knows a fixed list of English words, so it may not hear an unusual name.</p>
+  <p>Behind on a show or a season? Open <b>Spoilers</b> in the popup and add what you don't want to hear yet: a
+    character's name, a team, or a phrase like <code>who wins</code> or <code>final score</code>. Adding the first one
+    turns spoiler muting on. Uncheck <b>Mute spoilers</b> once you've caught up; the list is kept for next time.</p>
+  <p class="dim">Spoilers work best with subtitles, on Prime Video and YouTube, because subtitles spell out every name.
+    Speech recognition knows a fixed list of English words, so it may not hear an unusual name.</p>
 
   <h2 id="methods">How Hush chooses a muting method</h2>
   <p>Hush tries these in order and switches by itself. The popup shows which one is in use.</p>
   <ol class="methods">
-    <li><h3>1. Subtitle file</h3><p>The most accurate. Hush knows every word and when it will be said, so it mutes right on time with no delay. Words the captions already censor, such as <code>[ __ ]</code>, are always muted.</p></li>
-    <li><h3>2. On-screen captions</h3><p>A backup on Prime Video when the subtitle file doesn't load or doesn't match the speech. No delay.</p></li>
-    <li><h3>3. Speech recognition</h3><p>Works on any site. Hush listens for your words and plays the audio about 1.5 seconds late so it has time to mute them.</p></li>
+    <li>
+      <h3>1. Subtitle file</h3>
+      <p>The most accurate. Hush knows every word and when it will be said, so it mutes right on time with no delay.
+        Words the captions already censor, such as <code>[ __ ]</code>, are always muted.</p>
+    </li>
+    <li>
+      <h3>2. On-screen captions</h3>
+      <p>A backup on Prime Video when the subtitle file doesn't load or doesn't match the speech. No delay.</p>
+    </li>
+    <li>
+      <h3>3. Speech recognition</h3>
+      <p>Works on any site. Hush listens for your words and plays the audio about 1.5 seconds late so it has time to
+        mute them.</p>
+    </li>
   </ol>
 
   <h2 id="limits">Good to know</h2>
   <ul class="plain">
     <li>Some words get through, especially over loud music or sound effects.</li>
     <li>Each mute also covers a little of the speech around the word.</li>
-    <li>While Hush is using subtitles, words missing from them are not muted, and a phrase split across two subtitle lines is not muted.</li>
-    <li>Subtitle support relies on how the Prime Video and YouTube players work today, and could break if they change.</li>
+    <li>While Hush is using subtitles, words missing from them are not muted, and a phrase split across two subtitle
+      lines is not muted.</li>
+    <li>Subtitle support relies on how the Prime Video and YouTube players work today, and could break if they change.
+    </li>
     <li>If Hush seems stuck on a Prime Video or YouTube tab after an update, reload the tab.</li>
   </ul>
 
   <h2 id="privacy">Privacy</h2>
-  <p>Speech recognition runs inside the extension, on your computer. Hush has no servers, accounts, analytics or ads, and audio is never recorded, stored or sent anywhere. Your word lists are saved in Chrome on this computer. Read the full <a href="https://github.com/sethmfuller/hush/blob/main/PRIVACY.md" target="_blank" rel="noopener">privacy policy</a>.</p>
-  <p>To report a problem, click <b>Copy diagnostics</b> at the bottom of the popup and paste the result into your report. It holds Hush's version, your browser version, the site's name, what Hush was doing and recent events. Your word lists are counted, not copied, and nothing is sent unless you paste it somewhere yourself.</p>
+  <p>Speech recognition runs inside the extension, on your computer. Hush has no servers, accounts, analytics or ads,
+    and audio is never recorded, stored or sent anywhere. Your word lists are saved in Chrome on this computer. Read the
+    full <a href="https://github.com/sethmfuller/hush/blob/main/PRIVACY.md" target="_blank" rel="noopener">privacy
+      policy</a>.</p>
+  <p>To report a problem, click <b>Copy diagnostics</b> at the bottom of the popup and paste the result into your
+    report. It holds Hush's version, your browser version, the site's name, what Hush was doing and recent events. Your
+    word lists are counted, not copied, and nothing is sent unless you paste it somewhere yourself.</p>
 
   <footer>
-    Hush is free and open source. <a href="https://github.com/sethmfuller/hush" target="_blank" rel="noopener">Source code</a> · <a href="https://github.com/sethmfuller/hush/issues" target="_blank" rel="noopener">Report a problem</a> · <a href="https://www.buymeacoffee.com/seth12345" target="_blank" rel="noopener">Buy me a burger</a>
+    Hush is free and open source. <a href="https://github.com/sethmfuller/hush" target="_blank" rel="noopener">Source
+      code</a> · <a href="https://github.com/sethmfuller/hush/issues" target="_blank" rel="noopener">Report a
+      problem</a> · <a href="https://www.buymeacoffee.com/seth12345" target="_blank" rel="noopener">Buy me a burger</a>
     <p style="margin-top:8px">Hush is not affiliated with Amazon, Prime Video, Google or YouTube.</p>
   </footer>
 </main>
+
 </html>
