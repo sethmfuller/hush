@@ -1,0 +1,8 @@
+// markdownlint settings, read by the VS Code extension and markdownlint-cli2.
+{
+  // CHANGELOG.md repeats "### Added", "### Changed"... under every release, and
+  // scripts/changelog-cli.mjs relies on those headings: only flag repeats under the same parent.
+  "MD024": { "siblings_only": true },
+  // Paragraphs and list items are written on one line each.
+  "MD013": false
+}
