@@ -38,4 +38,12 @@ describe('formatDiagnostics', () => {
     expect(text).toContain('Page: unknown');
     expect(text).not.toContain('Recent events');
   });
+
+  it('counts late live mutes, and leaves the line out when live mode heard nothing', () => {
+    expect(formatDiagnostics(base)).not.toContain('Live mode:');
+    const snapshot = { ...base.snapshot!, live: { words: 9, late: 2, missed: 1 } };
+    expect(formatDiagnostics({ ...base, snapshot })).toContain('Live mode: 9 blocked words heard, 2 muted late, 1 too late to mute');
+    const one = { ...base.snapshot!, live: { words: 1, late: 0, missed: 0 } };
+    expect(formatDiagnostics({ ...base, snapshot: one })).toContain('Live mode: 1 blocked word heard,');
+  });
 });

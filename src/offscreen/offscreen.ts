@@ -1,7 +1,7 @@
 import type { Message, ToPopup } from '../shared/messages';
 import { DEFAULTS, mutedEntries, type Settings } from '../shared/settings';
 import { compileBlocklist, WordMatcher, type RecWord } from '../muter/match';
-import { DEFAULT_PLAN, planMuteWindow, type MuteWindow } from '../muter/plan';
+import { DEFAULT_PLAN, planMuteWindow, unclippedMuteWindow, type MuteWindow } from '../muter/plan';
 import { buildGainAutomation } from '../muter/automation';
 import { SubtitleSync } from '../muter/calibrate';
 import { ctxToMedia, mediaPosition, planFromMedia, toCtxSample, type ClockSample } from '../muter/mediaclock';
@@ -169,9 +169,15 @@ function onRecognizerEvent(kind: 'partial' | 'final', words: { text: string; sta
   }
   const now = ctx.currentTime;
   let changed = false;
+  const cfg = { ...DEFAULT_PLAN, delaySec: settings.delaySec, padSec: settings.padSec };
   for (const w of matcher.process(words)) {
-    const win = planMuteWindow(w, now, { ...DEFAULT_PLAN, delaySec: settings.delaySec, padSec: settings.padSec });
-    if (!win) continue;
+    const win = planMuteWindow(w, now, cfg);
+    // Tells the diagnostics whether the delay was long enough for this word, never which word it was.
+    if (!win) {
+      emit({ target: 'popup', type: 'live-mute', lateSec: now - unclippedMuteWindow(w, now, cfg).from, missed: true });
+      continue;
+    }
+    emit({ target: 'popup', type: 'live-mute', lateSec: win.lateSec, missed: false });
     windows.push({ from: win.from, to: win.to });
     changed = true;
   }

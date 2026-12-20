@@ -60,7 +60,7 @@ export function subsStatus(info: SubsInfo, delaySec: number): SubsStatus {
   return { mode: subtitlesActive(info.hasClock, info.state) ? 'subtitles' : 'delay', delaySec, text };
 }
 
-export const emptySnapshot = (nowMs = 0): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0, startedAt: nowMs, log: [] });
+export const emptySnapshot = (nowMs = 0): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0, live: { words: 0, late: 0, missed: 0 }, startedAt: nowMs, log: [] });
 
 export const LOG_LINES = 40;
 
@@ -74,6 +74,9 @@ function logLine(msg: ToPopup): string | null {
       return `error: ${msg.message}`;
     case 'log':
       return msg.text;
+    case 'live-mute':
+      if (msg.missed) return `live mute missed, word ended before it was heard (${msg.lateSec.toFixed(2)} s late)`;
+      return msg.lateSec > 0 ? `live mute ${msg.lateSec.toFixed(2)} s late` : null;
     default:
       return null;
   }
@@ -92,6 +95,10 @@ export function applyToSnapshot(s: Snapshot, msg: ToPopup, nowMs = s.startedAt):
       return { ...s, problem: msg.message };
     case 'muted':
       return { ...s, muteCount: s.muteCount + 1 };
+    case 'live-mute': {
+      const { words, late, missed } = s.live;
+      return { ...s, live: { words: words + 1, late: late + (!msg.missed && msg.lateSec > 0 ? 1 : 0), missed: missed + (msg.missed ? 1 : 0) } };
+    }
     default:
       return s;
   }
