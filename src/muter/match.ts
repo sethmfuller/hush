@@ -105,12 +105,23 @@ export function findBlocked(words: string[], list: Blocklist): Found[] {
 }
 
 /**
+ * Longest silence between two utterances that a phrase is still assumed to run across. The
+ * recognizer ends an utterance only after 0.8 s of silence, so this leaves room for a pause of
+ * up to 1.5 s mid-phrase, as in "who ... wins".
+ */
+export const MAX_UTTERANCE_GAP_SEC = 1.5;
+
+/**
  * Partial recognition results repeat earlier words and grow as speech goes on.
  * The matcher reports each blocked occurrence once per utterance, even if it
- * shows up in many consecutive results. Call reset() when the utterance ends.
+ * shows up in many consecutive results. Call endUtterance() with the final result
+ * when an utterance ends, so a phrase split across it and the next is still found.
  */
 export class WordMatcher {
   private handled = new Map<string, number>();
+  /** The last words of the previous utterance, for phrases that run on into the next. */
+  private tail: RecWord[] = [];
+  private crossHandled = false;
 
   constructor(private list: Blocklist) {}
 
@@ -118,8 +129,19 @@ export class WordMatcher {
     this.list = list;
   }
 
+  /** Forget everything, including the previous utterance. */
   reset(): void {
     this.handled.clear();
+    this.tail = [];
+    this.crossHandled = false;
+  }
+
+  /** The utterance ended with these words. Keeps its last few for phrases that cross into the next. */
+  endUtterance(words: RecWord[]): void {
+    this.handled.clear();
+    this.crossHandled = false;
+    // A phrase that crosses has at most MAX_PHRASE_WORDS - 1 words on either side.
+    this.tail = words.filter((w) => normalizeToken(w.text)).slice(1 - MAX_PHRASE_WORDS);
   }
 
   /**
@@ -141,6 +163,27 @@ export class WordMatcher {
         fresh.push(start !== undefined && end !== undefined ? { text: key, start, end } : { text: key });
       }
     }
+    const cross = this.crossing(words);
+    if (cross) fresh.push(cross);
     return fresh;
+  }
+
+  /** A phrase that starts in the previous utterance and ends in `words`, the first time it is seen. */
+  private crossing(words: RecWord[]): RecWord | null {
+    if (this.crossHandled || !this.list.phrases.length) return null;
+    const before = this.tail.at(-1)?.end;
+    const head = words.filter((w) => normalizeToken(w.text)).slice(0, MAX_PHRASE_WORDS - 1);
+    const after = head[0]?.start;
+    // Without times there is no telling whether the speaker paused for long.
+    if (before === undefined || after === undefined || after - before > MAX_UTTERANCE_GAP_SEC) return null;
+    const run = [...this.tail, ...head];
+    const found = findBlocked(run.map((w) => w.text), this.list).find((f) => f.first < this.tail.length && f.last >= this.tail.length);
+    if (!found) return null;
+    this.crossHandled = true;
+    const span = run.slice(found.first, found.last + 1);
+    const text = span.map((w) => normalizeToken(w.text)).join(' ');
+    const { start } = span[0]!;
+    const { end } = span.at(-1)!;
+    return start !== undefined && end !== undefined ? { text, start, end } : { text };
   }
 }

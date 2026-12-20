@@ -17,6 +17,7 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 - Phrases split across two subtitle lines, such as "who" at the end of one line and "wins" at the start of the next, are now muted.
 - Subtitles now stay in sync more often in noisy scenes and on lines with numbers, so Hush is less likely to give up on a subtitle file that was right.
+- On sites without subtitles, a blocked phrase such as "who wins" is now muted even when the speaker pauses between its words.
 
 ## 1.0.1 – 2026-12-20
 
