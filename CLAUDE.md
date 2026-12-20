@@ -26,6 +26,8 @@ Merge pull requests with **rebase and merge** only: never a merge commit or a sq
 
 The version lives only in `package.json`: `public/manifest.json` must not set one, and `build.mjs` adds it to `dist/manifest.json`. Bump it with `npm version <x.y.z> --no-git-tag-version` so `package-lock.json` follows.
 
+`CHANGELOG.md` records what changed since the last release under `## Unreleased`. Every change a user would notice (features, fixes, word list, supported sites, permissions, what the popup or guide says) adds a line there in the same commit, in plain words for users, under `### Added`, `### Changed`, `### Fixed` or `### Removed`; internal changes (CI, lint, refactors, tests, store listing) are left out. `npm version` runs `scripts/changelog-cli.mjs`: `preversion` refuses to bump while Unreleased is empty, and `version` turns Unreleased into `## <x.y.z> – <date>`. `release.yml` publishes that section as the release notes, and `test/changelog.test.ts` fails CI if `package.json`'s version has no section. A Claude Code Stop hook (`.claude/hooks/changelog-reminder.sh`, set up in `.claude/settings.json`) reminds Claude once per stop when `src/` or `public/` differ from HEAD but `CHANGELOG.md` does not.
+
 After reloading the extension, also reload any Prime Video or YouTube tab, because its old content scripts are orphaned. Starting Hush on such a tab does this itself: when the tab does not answer `resend`, the service worker reloads it (capture carries on), and `tabs.onUpdated` sends `resend` again whenever the captured tab finishes loading.
 
 ## Architecture
