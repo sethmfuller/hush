@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { fitsCues, matchOffset, OffsetEstimator, SubtitleSync } from '../src/muter/calibrate';
+import { compileBlocklist, findBlocked } from '../src/muter/match';
+import { fitsCues, matchOffset, OffsetEstimator, sameWord, SubtitleSync } from '../src/muter/calibrate';
 
 const say = (text: string, start: number) => text.split(' ').map((t, i) => ({ text: t, start: start + i * 0.3 }));
 const cues = [
@@ -26,6 +27,61 @@ describe('matchOffset', () => {
   it('rejects weak overlap and short phrases', () => {
     expect(matchOffset(cues, say('where is the blue cat', 10))).toBeNull();
     expect(matchOffset(cues, say('where were', 10))).toBeNull();
+  });
+});
+
+describe('sameWord', () => {
+  it('allows one letter added, dropped or changed in words of five letters or more', () => {
+    expect(sameWord('tomorrow', 'tomorow')).toBe(true);
+    expect(sameWord('theater', 'theatre')).toBe(false); // two letters change places
+    expect(sameWord('train', 'trains')).toBe(true);
+    expect(sameWord('leave', 'leafe')).toBe(true);
+    expect(sameWord('nobody', 'nobody')).toBe(true);
+  });
+  it('keeps short words exact and rejects two differences', () => {
+    expect(sameWord('cat', 'cut')).toBe(false);
+    expect(sameWord('last', 'lost')).toBe(false);
+    expect(sameWord('night', 'nigh')).toBe(false); // one side under five letters
+    expect(sameWord('tomorrow', 'tomorw')).toBe(false);
+    expect(sameWord('leave', 'lea')).toBe(false);
+  });
+});
+
+describe('matchOffset with recognizer errors and numbers', () => {
+  const extra = [
+    { begin: 60, end: 62, text: 'Meet me tomorrow at the station.' },
+    { begin: 70, end: 72, text: 'Take 2 left, then 3 right.' },
+    { begin: 80, end: 82, text: '20 minutes is far too long to wait.' },
+    { begin: 90, end: 92, text: '- 20 minutes is far too long.' },
+  ];
+  it('counts a longer word one letter off as a hit', () => {
+    // Only 4 of the 6 words match exactly, under the 70% needed.
+    expect(matchOffset(extra, say('meet me tomorow at the stations', 60.2))).toBeCloseTo(0.2, 6);
+  });
+  it('still needs the first word exactly', () => {
+    expect(matchOffset(extra, say('meat me tomorrow at the station', 60.2))).toBeNull();
+  });
+  it('neither counts numbers as misses nor lets them shift the words after them', () => {
+    // The recognizer writes "two" and "three". Counted as misses, 4 of 6 words would fall under
+    // 70%; dropped outright, "right" would sit two places from where it was said.
+    expect(matchOffset(extra, say('take two left then three right', 70.3))).toBeCloseTo(0.3, 6);
+  });
+  it('does not time a cue by its first word when the cue opens with a number', () => {
+    expect(matchOffset(extra, say('twenty minutes is far too long to wait', 80.1))).toBeNull();
+    expect(matchOffset(extra, say('twenty minutes is far too long', 90.1))).toBeNull();
+  });
+});
+
+describe('fitsCues with recognizer errors', () => {
+  it('accepts longer words one letter off', () => {
+    const heard = say('nobodi tolt me about the trane', 50.1);
+    expect(fitsCues(cues, heard, 0)).toBe(true);
+  });
+});
+
+describe('blocked-word matching', () => {
+  it('stays exact', () => {
+    expect(findBlocked(['heckle', 'hecks', 'heck'], compileBlocklist(['heckl']))).toEqual([]);
   });
 });
 
