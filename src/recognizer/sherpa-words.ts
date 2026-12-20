@@ -1,6 +1,5 @@
 // Pure helpers for the sherpa-onnx recognizer: the hotword list and timed words.
 import type { RecWord } from '../muter/match';
-import { wordDurationEstimate } from '../muter/plan';
 
 /** The part of sherpa-onnx's result JSON that is used. */
 export interface SherpaResult {
@@ -19,6 +18,16 @@ export interface SherpaResult {
  * are placed to end this long before that piece, the median.
  */
 export const LAST_PIECE_LAG_SEC = 0.15;
+
+/**
+ * The model emits a word's first piece some time after the word starts: 0.20 to 0.50 s after it
+ * (5th to 95th percentile, measured on film audio, speech over music and effects, against
+ * forced-aligned word times), for words of one piece or several. Words are placed to start this
+ * long before that piece, the median. That is closer than a length guessed from the letters: in
+ * the same measurement it left 0.5% of word starts outside their mute window instead of 1.6%,
+ * with the worst miss 50 ms instead of 333 ms, and windows began on average 0.11 s nearer the word.
+ */
+export const FIRST_PIECE_LAG_SEC = 0.33;
 
 /**
  * Words and phrases to boost, in sherpa-onnx's per-stream format: separated by `/`, in
@@ -40,11 +49,11 @@ export function hotwords(entries: string[]): string {
 
 /** Words of a result, lower-cased, timed on the capture clock. `streamStart` is the capture time of the stream's first sample. */
 export function resultWords(r: SherpaResult, streamStart: number): RecWord[] {
-  const words: { text: string; last: number }[] = [];
+  const words: { text: string; first: number; last: number }[] = [];
   r.tokens.forEach((piece, i) => {
     const t = r.timestamps[i] ?? 0;
     const prev = words[words.length - 1];
-    if (piece.startsWith(' ') || !prev) words.push({ text: piece.trim(), last: t });
+    if (piece.startsWith(' ') || !prev) words.push({ text: piece.trim(), first: t, last: t });
     else {
       prev.text += piece;
       prev.last = t;
@@ -53,9 +62,6 @@ export function resultWords(r: SherpaResult, streamStart: number): RecWord[] {
   const base = streamStart + r.start_time;
   return words
     .filter((w) => w.text)
-    .map((w) => {
-      const text = w.text.toLowerCase();
-      const end = base + w.last - LAST_PIECE_LAG_SEC;
-      return { text, start: end - wordDurationEstimate(text), end };
-    });
+    // The first lag is the longer, so even a one-piece word starts before it ends.
+    .map((w) => ({ text: w.text.toLowerCase(), start: base + w.first - FIRST_PIECE_LAG_SEC, end: base + w.last - LAST_PIECE_LAG_SEC }));
 }
