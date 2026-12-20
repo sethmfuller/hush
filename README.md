@@ -15,13 +15,17 @@ Hush is free. If it helps you, you can support its development:
 
 ## Install
 
-You need Chrome 116 or later. Hush isn't in the Chrome Web Store yet, so you load it as an unpacked extension.
+You need Chrome 116 or later.
 
-1. Download the latest `hush-<version>.zip` from [Releases](https://github.com/sethmfuller/hush/releases/latest) and unzip it.
+**[Add Hush to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/hush/hhmopoeplfgkodmgkejjihheeokkadjh).** Chrome keeps it up to date.
+
+To try a build before it reaches the store, load it as an unpacked extension instead:
+
+1. Download a `hush-<version>.zip` from [Releases](https://github.com/sethmfuller/hush/releases) and unzip it.
 2. Open `chrome://extensions` and turn on **Developer mode**.
 3. Click **Load unpacked** and select the unzipped folder.
 
-Chrome doesn't update unpacked extensions. To update, download the new release, replace the folder's contents and click the reload icon on Hush's card in `chrome://extensions`. Your word list is kept.
+Chrome doesn't update unpacked extensions. To update, download the new release, replace the folder's contents and click the reload icon on Hush's card in `chrome://extensions`. Your word list is kept. Remove the store version first, or you'll have two copies of Hush.
 
 ### Build from source
 
