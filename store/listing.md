@@ -92,4 +92,17 @@ Hush mutes words the user chooses in the audio of a browser tab, such as profani
 5. Fill in the item's tabs above, and click **Save draft** on each before leaving it: unsaved fields are reported as missing when you submit.
 6. Click **Submit for review**. If anything is missing, the dashboard lists it. Review can take from a day to a few weeks. Extensions that capture tab audio and run on specific sites may get a closer look.
 
-To publish an update later, upload the new release zip on the item's **Package** tab and submit it for review.
+To publish an update by hand, upload the new release zip on the item's **Package** tab and submit it for review.
+
+## Publishing updates from GitHub
+
+The **Release** workflow can submit each new version for you: run it from the Actions tab with **Submit to the Chrome Web Store** ticked. After the GitHub release is made, a `store` job uploads the same zip through the Chrome Web Store API and submits it for review. **After the store approves it** chooses whether the update goes live as soon as it's approved, or waits until you click **Publish** in the dashboard. Listing text and images still change only in the dashboard.
+
+One-time setup:
+
+1. In the [Google Cloud console](https://console.cloud.google.com/), create a project (any name, such as `hush-publishing`) and enable the **Chrome Web Store API** in it.
+2. In that project, under **IAM & Admin → Service accounts**, create a service account. It needs no roles. Open it, choose **Keys → Add key → Create new key → JSON**, and keep the downloaded file safe: it can publish Hush.
+3. In the Chrome Web Store dashboard's account **Settings** page, add the service account's email (the `client_email` in the JSON file) under service accounts, and copy your **Publisher ID** from the same page.
+4. In the GitHub repository, under **Settings → Secrets and variables → Actions**, add two repository secrets: `CWS_SERVICE_ACCOUNT_KEY` with the whole JSON file as its value, and `CWS_PUBLISHER_ID` with the publisher ID.
+
+The store refuses a zip whose version isn't higher than the one it has, so bump `package.json` first, as for any release. A pre-release or draft can't also be submitted. If the GitHub release succeeds but the `store` job fails, fix the cause and choose **Re-run failed jobs**: the release isn't made again. Delete the JSON file from your computer once it's saved as a secret, and if it leaks, delete the key in the Cloud console.

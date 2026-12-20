@@ -2,7 +2,10 @@ name: Release
 
 # Run manually from the Actions tab. The version comes from package.json, so bump
 # it with `npm version <x.y.z> --no-git-tag-version` (and merge) before releasing. Creates tag v<version> on the
-# chosen branch and a GitHub release with the packed extension attached.
+# chosen branch and a GitHub release with the packed extension attached. With "Submit to the Chrome Web Store" ticked,
+# a second job then uploads that zip to Hush's store item and submits it for review; it needs the secrets
+# CWS_SERVICE_ACCOUNT_KEY and CWS_PUBLISHER_ID (setup steps in store/listing.md). If only that job fails, fix the
+# cause and use "Re-run failed jobs": the release is not created again.
 on:
   workflow_dispatch:
     inputs:
@@ -14,6 +17,17 @@ on:
         description: Create as a draft (publish it later from the Releases page)
         type: boolean
         default: false
+      store:
+        description: Submit to the Chrome Web Store
+        type: boolean
+        default: false
+      store_publish:
+        description: After the store approves it
+        type: choice
+        options:
+          - publish at once
+          - wait for me to publish it in the dashboard
+        default: publish at once
 
 permissions:
   contents: write
@@ -25,6 +39,9 @@ concurrency:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
+      version: ${{ steps.version.outputs.version }}
     steps:
       - uses: actions/checkout@v7
 
@@ -32,6 +49,21 @@ jobs:
         with:
           node-version: 22
           cache: npm
+
+      - name: Check store settings
+        if: inputs.store
+        env:
+          KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+          PUBLISHER: ${{ secrets.CWS_PUBLISHER_ID }}
+        run: |
+          if [ "${{ inputs.prerelease }}" = "true" ] || [ "${{ inputs.draft }}" = "true" ]; then
+            echo "::error::A pre-release or draft can't also be submitted to the Chrome Web Store."
+            exit 1
+          fi
+          if [ -z "$KEY" ] || [ -z "$PUBLISHER" ]; then
+            echo "::error::Set the CWS_SERVICE_ACCOUNT_KEY and CWS_PUBLISHER_ID secrets first (see store/listing.md)."
+            exit 1
+          fi
 
       - name: Read version
         id: version
@@ -79,3 +111,79 @@ jobs:
             --title "Hush $TAG" \
             --generate-notes \
             "${flags[@]}"
+
+  store:
+    needs: release
+    if: inputs.store
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    env:
+      API: https://chromewebstore.googleapis.com
+      ITEM: hhmopoeplfgkodmgkejjihheeokkadjh
+      PUBLISHER: ${{ secrets.CWS_PUBLISHER_ID }}
+    steps:
+      - name: Download the release zip
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.release.outputs.tag }}
+        run: gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern 'hush-*.zip' --output hush.zip
+
+      # The standard service-account flow: a JWT signed with the key, exchanged for an access token.
+      - name: Get an access token
+        env:
+          KEY: ${{ secrets.CWS_SERVICE_ACCOUNT_KEY }}
+        run: |
+          b64() { openssl base64 -A | tr '+/' '-_' | tr -d '='; }
+          email=$(jq -r .client_email <<<"$KEY")
+          jq -r .private_key <<<"$KEY" > key.pem
+          now=$(date +%s)
+          header=$(printf '{"alg":"RS256","typ":"JWT"}' | b64)
+          claims=$(jq -nc --arg iss "$email" --argjson now "$now" '{iss: $iss,
+            scope: "https://www.googleapis.com/auth/chromewebstore",
+            aud: "https://oauth2.googleapis.com/token", iat: $now, exp: ($now + 3600)}' | b64)
+          sig=$(printf '%s.%s' "$header" "$claims" | openssl dgst -sha256 -sign key.pem | b64)
+          rm key.pem
+          token=$(curl -sS --fail-with-body https://oauth2.googleapis.com/token \
+            --data-urlencode grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer \
+            --data-urlencode "assertion=$header.$claims.$sig" | jq -r '.access_token // empty')
+          if [ -z "$token" ]; then echo "::error::Google returned no access token."; exit 1; fi
+          echo "::add-mask::$token"
+          echo "TOKEN=$token" >> "$GITHUB_ENV"
+
+      - name: Upload
+        env:
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          item="publishers/$PUBLISHER/items/$ITEM"
+          res=$(curl -sS --fail-with-body -X POST -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/zip' --data-binary @hush.zip \
+            "$API/upload/v2/$item:upload?uploadType=media")
+          echo "$res"
+          state=$(jq -r .uploadState <<<"$res")
+          # Large packages are processed after the request returns.
+          for _ in $(seq 60); do
+            [ "$state" = IN_PROGRESS ] || break
+            sleep 10
+            res=$(curl -sS --fail-with-body -H "Authorization: Bearer $TOKEN" "$API/v2/$item:fetchStatus")
+            state=$(jq -r .lastAsyncUploadState <<<"$res")
+            echo "upload: $state"
+          done
+          if [ "$state" != SUCCEEDED ]; then
+            echo "::error::Upload ended as $state: $res"
+            exit 1
+          fi
+          crx=$(jq -r '.crxVersion // empty' <<<"$res")
+          if [ -n "$crx" ] && [ "$crx" != "$VERSION" ]; then
+            echo "::error::The store read version $crx from the zip, expected $VERSION."
+            exit 1
+          fi
+
+      - name: Submit for review
+        run: |
+          if [ "${{ inputs.store_publish }}" = "publish at once" ]; then type=DEFAULT_PUBLISH; else type=STAGED_PUBLISH; fi
+          res=$(curl -sS --fail-with-body -X POST -H "Authorization: Bearer $TOKEN" \
+            -H 'Content-Type: application/json' -d "{\"publishType\":\"$type\"}" \
+            "$API/v2/publishers/$PUBLISHER/items/$ITEM:publish")
+          echo "$res"
+          echo "Chrome Web Store: $(jq -r .state <<<"$res") ($type)" >> "$GITHUB_STEP_SUMMARY"
