@@ -211,6 +211,7 @@ export const DEFAULT_WORD_GROUPS: WordGroup[] = [
       'screw you',
       'screw off',
       'screw it',
+      'screw that',
       'screw up',
       'screw ups',
       'screws up',
