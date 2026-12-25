@@ -79,6 +79,7 @@ export type ToBackground =
   | { target: 'background'; type: 'start'; tabId: number; tabTitle: string } // answered with a StartResult
   | { target: 'background'; type: 'stop' }
   | { target: 'background'; type: 'page-fullscreen'; on: boolean; pageHeight: number; screenHeight: number } // from a content script: the page entered or left fullscreen
+  | { target: 'background'; type: 'playing'; on: boolean } // from a content script: a video started or stopped playing with sound, for the reminder that Hush is off
   | { target: 'background'; type: 'page-log'; text: string } // from a content script, for the diagnostics log of the captured tab
   | ({ target: 'background' } & SubtitlePayload);
 
@@ -89,6 +90,6 @@ export interface StartResult {
 
 export type ToContent =
   | { target: 'content'; type: 'resend' } // the tab is being captured: send what is known about its subtitles
-  | { target: 'content'; type: 'stopped' };
+  | { target: 'content'; type: 'stopped' }; // the tab is not being captured (any more): say again if a video is playing
 
 export type Message = ToOffscreen | ToPopup | ToBackground | ToContent;
