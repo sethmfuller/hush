@@ -72,6 +72,14 @@ On Prime Video, turn captions on in the player so Hush can use them as a backup.
 
 Hush plays silence over a muted word. Check **Bleep instead of silence** in the popup to hear a short tone instead, so it's clear that something was cut. You can switch while Hush is running.
 
+### Recent mutes and missed words
+
+While Hush is running, **Recent mutes** in the popup lists the last 20 mutes, with the video's time (or the time of day when Hush can't tell), the method used and the length. The words are blurred until you point at one. If a mute shouldn't have happened, click **This was wrong**.
+
+If a word gets through, open the popup and click **Missed one** soon after you hear it. That marks the moment, not the word.
+
+Everything you mark goes into **Copy diagnostics**, without the words, so you can [report it](#reporting-a-problem). Copy it before you press **Stop**, which clears the list and the marks.
+
 ## How Hush chooses a muting method
 
 Hush tries these methods in order and switches automatically. The popup shows whether it is using subtitles or the audio delay.
@@ -120,7 +128,7 @@ Hush captures the tab's audio, delays it, and passes an undelayed copy to [sherp
 
 ## Reporting a problem
 
-Click **Copy diagnostics** at the bottom of the popup and paste the result into a [bug report](https://github.com/sethmfuller/hush/issues/new?template=bug_report.yml). It holds Hush's version, your browser version, the site's name, what Hush was doing and recent events. Your word lists are counted, not copied.
+Click **Copy diagnostics** at the bottom of the popup and paste the result into a [bug report](https://github.com/sethmfuller/hush/issues/new?template=bug_report.yml). It holds Hush's version, your browser version, the site's name, what Hush was doing, recent events, and the times of any wrong mutes and missed words you marked. Your word lists are counted, not copied, and no muted word is named.
 
 ## Contributing
 

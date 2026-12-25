@@ -1,6 +1,6 @@
 # Hush privacy policy
 
-_Last updated: December 20, 2026_
+_Last updated: December 25, 2026_
 
 Hush is a Chrome extension that mutes words you choose in a browser tab's audio. It is built so that what you watch and hear stays on your computer.
 
@@ -20,7 +20,9 @@ Hush is a Chrome extension that mutes words you choose in a browser tab's audio.
 
 **Your settings.** Your blocked words, spoilers and settings are saved in Chrome's storage on your computer. Hush keeps a note of the tab it is running on in Chrome's session storage, which is cleared when Chrome closes.
 
-**Diagnostics.** The "Copy diagnostics" button in the popup copies a short report to your clipboard: Hush's version, your browser version, the name of the site in the current tab, what Hush is doing, recent status messages and how many words are on your lists (not the words themselves). It is only copied when you click the button, and goes nowhere unless you paste it somewhere yourself, such as a bug report.
+**Recent mutes.** While Hush is running, it keeps a list of the last 20 mutes in memory, with the word, the time and the method, so the popup can show it to you. It also keeps the times of mutes you mark as wrong and of words you mark as missed. All of this is cleared when you stop Hush, and is never saved or sent anywhere.
+
+**Diagnostics.** The "Copy diagnostics" button in the popup copies a short report to your clipboard: Hush's version, your browser version, the name of the site in the current tab, what Hush is doing, recent status messages, the times of any wrong mutes and missed words you marked, and how many words are on your lists (not the words themselves). It is only copied when you click the button, and goes nowhere unless you paste it somewhere yourself, such as a bug report.
 
 **Links.** The "Buy me a burger" link in the popup opens the developer's Buy Me a Coffee page only when you click it. Hush sends nothing to that site.
 

@@ -1,10 +1,10 @@
-import type { Message, ToPopup } from '../shared/messages';
+import type { Message, RecentMute, ToPopup } from '../shared/messages';
 import { DEFAULTS, mutedEntries, type Settings } from '../shared/settings';
 import { compileBlocklist, WordMatcher, type RecWord } from '../muter/match';
 import { DEFAULT_PLAN, planMuteWindow, unclippedMuteWindow, type MuteWindow } from '../muter/plan';
 import { buildBleepAutomation, buildGainAutomation, type AutoEvent } from '../muter/automation';
 import { SubtitleSync } from '../muter/calibrate';
-import { ctxToMedia, mediaPosition, planFromMedia, toCtxSample, type ClockSample } from '../muter/mediaclock';
+import { ctxToMedia, heardMediaTime, mediaPosition, planFromMedia, toCtxSample, type ClockSample } from '../muter/mediaclock';
 import { applyToSnapshot, emptySnapshot, isMutingAt, planDelayChange, subsStatus, subtitlesActive as subsActive, wantedDelay } from '../muter/session';
 import { findLeaks, formatLeak } from '../muter/leaks';
 import { StartedMutes } from '../muter/started';
@@ -43,9 +43,10 @@ let settings: Settings = DEFAULTS;
 let matcher = new WordMatcher(compileBlocklist(mutedEntries(DEFAULTS)));
 /**
  * `reported` is set once the popup has been told that the window started to play.
+ * `word` is what the popup lists as muted.
  * `replay` marks audio muted because it plays a second time, not because of a blocked word.
  */
-let windows: (MuteWindow & { reported?: boolean; replay?: boolean })[] = [];
+let windows: (MuteWindow & { word?: string; reported?: boolean; replay?: boolean })[] = [];
 let recognizer: Recognizer | null = null;
 let recognizerReady = false;
 let recognizerGen = 0;
@@ -102,16 +103,28 @@ function onClock(m: { mediaTime: number; epochMs: number; rate: number; paused: 
   planSubtitles(false);
 }
 
+function reportMute(mute: Omit<RecentMute, 'id' | 'at'>): void {
+  emit({ target: 'popup', type: 'muted', mute: { ...mute, id: snapshot.muteCount + 1, at: Date.now() } });
+}
+
+/** The user says a word got through. Notes where the video is, since they click soon after hearing it. */
+function markMissed(): void {
+  const mediaTime = ctx ? heardMediaTime(clock, ctx.currentTime, currentDelay) : null;
+  emit({ target: 'popup', type: 'missed-marked', at: Date.now(), mediaTime, mode: subtitlesActive() ? 'subtitles' : 'delay' });
+}
+
 /** Tell the popup about each muted word when its mute starts to play, not when it is planned. */
 function reportStartedMutes(now: number): void {
   for (const w of windows) {
     if (w.reported || w.from > now) continue;
-    emit({ target: 'popup', type: 'muted' });
+    reportMute({ word: w.word ?? '', mediaTime: heardMediaTime(clock, now, currentDelay), mode: 'delay', lengthSec: w.to - w.from });
     w.reported = true;
   }
   const pos = subtitlesActive() ? mediaPosition(clock, now) : null;
-  if (pos === null) return;
-  startedMutes.update(mediaWindows, pos - sync.estimate.offset).forEach(() => emit({ target: 'popup', type: 'muted' }));
+  if (!clock || pos === null) return;
+  for (const w of startedMutes.update(mediaWindows, pos - sync.estimate.offset)) {
+    reportMute({ word: w.word, mediaTime: pos, mode: 'subtitles', lengthSec: (w.to - w.from) / clock.rate });
+  }
 }
 
 /** Compare recognized speech with the subtitle text to confirm or correct their timing. */
@@ -190,7 +203,7 @@ function onRecognizerEvent(kind: 'partial' | 'final', words: { text: string; sta
       continue;
     }
     emit({ target: 'popup', type: 'live-mute', lateSec: win.lateSec, missed: false });
-    windows.push({ from: win.from, to: win.to });
+    windows.push({ from: win.from, to: win.to, word: w.text });
     changed = true;
   }
   if (changed) applyAutomation();
@@ -393,6 +406,12 @@ chrome.runtime.onMessage.addListener((msg: Message, _sender, sendResponse) => {
       break;
     case 'hello':
       emit({ target: 'popup', type: 'snapshot', snapshot });
+      break;
+    case 'mark-mute':
+      emit({ target: 'popup', type: 'mute-marked', id: msg.id, wrong: msg.wrong });
+      break;
+    case 'mark-missed':
+      markMissed();
       break;
     case 'log':
       log(msg.text);

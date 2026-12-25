@@ -33,7 +33,7 @@ const plan = {
       await chrome.storage.session.set({ session: { tabId: t.id, tabTitle: p.title } });
       await new Promise((r) => setTimeout(r, 300));
       const send = (m) => chrome.runtime.sendMessage({ target: 'popup', ...m }).catch(() => {});
-      await send({ type: 'snapshot', snapshot: { status: 'Listening for blocked words', subs: p.subs, problem: null, muteCount: 7, live: { words: 0, late: 0, missed: 0 }, startedAt: Date.now(), log: [] } });
+      await send({ type: 'snapshot', snapshot: { status: 'Listening for blocked words', subs: p.subs, problem: null, muteCount: 7, live: { words: 0, late: 0, missed: 0 }, startedAt: Date.now(), recent: [], marks: [], log: [] } });
       await send({ type: 'level', outPeak: 0.35, zeroRunMs: 0, ctxState: 'running', muting: false });
     }, p);
     await page.waitForTimeout(300);

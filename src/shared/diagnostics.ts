@@ -47,6 +47,9 @@ export function formatDiagnostics(d: DiagnosticsInfo): string {
     `Muted words: ${s.bleep ? 'bleep' : 'silence'}`,
     `Timing: delay ${s.delaySec} s, padding ${s.padSec} s, subtitle margin ${s.subMarginSec} s`,
   );
+  if (snap && snap.marks.length > 0) {
+    lines.push('', 'Marked in the popup:', ...[...snap.marks].sort((a, b) => a.at - b.at).map((m) => `+${((m.at - snap.startedAt) / 1000).toFixed(1)}s ${m.text}`));
+  }
   if (snap && snap.log.length > 0) lines.push('', 'Recent events:', ...snap.log);
   return lines.join('\n');
 }
