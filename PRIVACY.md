@@ -1,8 +1,8 @@
 # Hush privacy policy
 
-_Last updated: December 20, 2026_
+_Last updated: December 25, 2026_
 
-Hush is a Chrome extension that mutes words you choose in a browser tab's audio. It is built so that what you watch and hear stays on your computer.
+Hush is a browser extension that mutes words you choose in a browser tab's audio. It is built so that what you watch and hear stays on your computer. This policy covers Hush in Microsoft Edge and in any other browser you install it in.
 
 ## What Hush does not do
 
@@ -18,7 +18,7 @@ Hush is a Chrome extension that mutes words you choose in a browser tab's audio.
 
 **Subtitles on other sites.** When you start Hush on another site, it adds a small script, part of the extension, to that tab only. The script reads the English subtitle track that the page's video player offers through the browser's standard subtitle feature, if there is one, and the video's position. If the track is switched off, Hush loads it without showing it, and switches it off again when you stop. This text is used on your computer while the page is open and is never stored or sent anywhere else.
 
-**Your settings.** Your blocked words, spoilers and settings are saved in Chrome's storage on your computer. Hush keeps a note of the tab it is running on in Chrome's session storage, which is cleared when Chrome closes.
+**Your settings.** Your blocked words, spoilers and settings are saved in the browser's storage on your computer. You can see, change and reset your word lists in the popup at any time, and removing Hush from the browser deletes them. Hush keeps a note of the tab it is running on in the browser's session storage, which is cleared when the browser closes.
 
 **Diagnostics.** The "Copy diagnostics" button in the popup copies a short report to your clipboard: Hush's version, your browser version, the name of the site in the current tab, what Hush is doing, recent status messages and how many words are on your lists (not the words themselves). It is only copied when you click the button, and goes nowhere unless you paste it somewhere yourself, such as a bug report.
 
@@ -27,7 +27,7 @@ Hush is a Chrome extension that mutes words you choose in a browser tab's audio.
 ## Permissions
 
 - **Tab capture:** to capture the audio of the tab you start Hush on.
-- **Offscreen document:** Chrome requires one to process captured audio while the popup is closed.
+- **Offscreen document:** the browser requires one to process captured audio while the popup is closed.
 - **Storage:** to save your word lists and settings.
 - **Active tab:** to start on the tab where you opened Hush, and to show its title.
 - **Scripting:** to add the subtitle-track script to that tab, on sites other than Prime Video and YouTube. It works only on the tab you start Hush on, through the active tab permission.

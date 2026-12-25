@@ -3,6 +3,10 @@
 import { createTerrain } from '../popup/terrain';
 import { speechLevel } from './demo-speech';
 
+// The rating link goes to the Chrome Web Store. Microsoft's policies don't allow references to other
+// browsers, so leave it out in Edge.
+if (navigator.userAgent.includes('Edg/')) document.getElementById('rate')?.remove();
+
 // The banner plays made-up speech through the popup's terrain. Clicking it mutes a word.
 const canvas = document.getElementById('hero-terrain');
 const terrain = canvas instanceof HTMLCanvasElement ? createTerrain(canvas) : null;
