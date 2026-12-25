@@ -16,6 +16,6 @@ describe('built-in word list', () => {
     expect(findBlocked(['well', 'you', 'suck', 'at', 'this'], blocked)).toEqual([{ first: 1, last: 2 }]);
   });
   it('leaves everyday lookalikes alone', () => {
-    for (const w of ['class', 'assume', 'pass', 'hello', 'shell', 'scrape', 'Dickens', 'shirt', 'pimple', 'suckle', 'suckling', 'booby', 'suck', 'sucked', 'sucking', 'sucker', 'puberty', 'analysis', 'canal', 'vague', 'tests', 'testing']) expect(blocked(w)).toBe(false);
+    for (const w of ['class', 'assume', 'pass', 'hello', 'shell', 'scrape', 'grape', 'drape', 'draped', 'therapist', 'rapid', 'screws', 'Dickens', 'shirt', 'pimple', 'suckle', 'suckling', 'booby', 'suck', 'sucked', 'sucking', 'sucker', 'puberty', 'analysis', 'canal', 'vague', 'tests', 'testing']) expect(blocked(w)).toBe(false);
   });
 });

@@ -4,6 +4,10 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 ## Unreleased
 
+### Added
+
+- More words on the built-in list: a sexual violence term, a mild substitute and a mild phrase, each with its other forms. The full list is in the guide.
+
 ## 1.1.0 – 2026-12-20
 
 ### Added
