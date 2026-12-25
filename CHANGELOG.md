@@ -8,6 +8,12 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 - You can now hear a short bleep over each muted word instead of silence. Check **Bleep instead of silence** in the popup.
 
+## 1.1.1 – 2026-12-25
+
+### Added
+
+- More words on the built-in list: a sexual violence term, a mild substitute and a mild phrase, each with its other forms. The full list is in the guide.
+
 ## 1.1.0 – 2026-12-20
 
 ### Added
