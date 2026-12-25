@@ -54,7 +54,7 @@ The first build downloads the speech model (about 40 MB) into `.cache/`. Then lo
 2. Press **Start**. You can close the popup and muting continues.
 3. To stop, open the popup and press **Stop**, or close the tab.
 
-Or press **Alt+Shift+H** to start or stop Hush on the current tab without opening the popup. You can change the shortcut at `chrome://extensions/shortcuts`. While Hush is running, its icon shows **ON**.
+Or press **Alt+Shift+H** to start or stop Hush on the current tab without opening the popup. You can change the shortcut at `chrome://extensions/shortcuts`. While Hush is running, its icon shows **ON**. If a video is playing with sound on Prime Video or YouTube and Hush isn't running on that tab, the icon shows **OFF** as a reminder.
 
 **How Hush works**, at the bottom of the popup, opens a guide to where Hush works and how to use it. It also opens once when you first install Hush.
 
