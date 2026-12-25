@@ -10,6 +10,7 @@ For each site below, play about five minutes of something with dialogue and chec
 
 - [ ] **Start** works from the popup, the icon shows **ON**, and the popup names the right mode.
 - [ ] Test words are muted, and nothing else is muted noticeably.
+- [ ] **Recent mutes** lists each mute at the right time in the video, and **Missed one** and **This was wrong** show up in **Copy diagnostics** without the word.
 - [ ] Pausing, seeking and resuming don't leave the sound muted or quiet.
 - [ ] Fullscreen fills the screen, and leaving fullscreen puts the window back.
 - [ ] **Alt+Shift+H** stops Hush, and pressing it again starts it.

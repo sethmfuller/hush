@@ -20,6 +20,12 @@ export const ctxToMedia = (t: number, s: ClockSample): number => s.mediaTime + (
 /** Media time now, or null while there is no clock or it is paused. */
 export const mediaPosition = (s: ClockSample | null, ctxNow: number): number | null => (s && !s.paused ? ctxToMedia(ctxNow, s) : null);
 
+/** Media time being heard now, `delaySec` behind the capture, or null without a clock. While paused, where it paused. */
+export function heardMediaTime(s: ClockSample | null, ctxNow: number, delaySec: number): number | null {
+  if (!s) return null;
+  return s.paused ? s.mediaTime : Math.max(0, ctxToMedia(ctxNow - delaySec, s));
+}
+
 /**
  * Mute windows (ctx time, as seen at the GainNode: add `delaySec`) for subtitle-predicted words
  * that fall within the next `horizonSec`. `offsetSec` is how much later than the subtitle's

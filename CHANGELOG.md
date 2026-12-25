@@ -7,6 +7,9 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 ### Added
 
 - Five more mild phrases on the built-in list, variants of ones already there. The full list is in the guide.
+- **Recent mutes** in the popup lists the last 20 mutes with their time, method and length. Words stay blurred until you point at them. If a mute shouldn't have happened, click **This was wrong**.
+- A **Missed one** button in the popup marks the moment a word got through.
+- **Copy diagnostics** now includes the times of the mutes and missed words you marked. It never names the words.
 
 ## 1.2.0 – 2026-12-25
 

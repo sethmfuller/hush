@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ctxToMedia, mediaPosition, mediaToCtx, planFromMedia, toCtxSample, type ClockSample } from '../src/muter/mediaclock';
+import { ctxToMedia, heardMediaTime, mediaPosition, mediaToCtx, planFromMedia, toCtxSample, type ClockSample } from '../src/muter/mediaclock';
 
 const s: ClockSample = { mediaTime: 60, ctxTime: 10, rate: 1, paused: false };
 const win = (from: number, to: number) => ({ word: 'x', from, to });
@@ -8,6 +8,18 @@ describe('mediaToCtx', () => {
   it('maps media time to context time and respects playback rate', () => {
     expect(mediaToCtx(62, s)).toBe(12);
     expect(mediaToCtx(62, { ...s, rate: 2 })).toBe(11);
+  });
+});
+
+describe('heardMediaTime', () => {
+  it('is behind the capture by the delay, in media seconds', () => {
+    expect(heardMediaTime(s, 12, 0)).toBe(62);
+    expect(heardMediaTime(s, 12, 1.5)).toBe(60.5);
+    expect(heardMediaTime({ ...s, rate: 2 }, 12, 1.5)).toBe(61);
+  });
+  it('stays put while paused, and is unknown without a clock', () => {
+    expect(heardMediaTime({ ...s, paused: true }, 99, 1.5)).toBe(60);
+    expect(heardMediaTime(null, 12, 0)).toBeNull();
   });
 });
 
