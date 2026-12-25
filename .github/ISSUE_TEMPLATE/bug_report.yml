@@ -27,7 +27,7 @@ body:
     id: diagnostics
     attributes:
       label: Diagnostics
-      description: Open the Hush popup on that tab, click **Copy diagnostics** at the bottom and paste it here. It includes Hush's version, your browser, the site's name and recent events. It counts your words but never lists them.
+      description: Open the Hush popup on that tab, click **Copy diagnostics** at the bottom and paste it here. If a word got through or a mute was wrong, first mark it there with **Missed one** or **This was wrong**. It includes Hush's version, your browser, the site's name and recent events. It counts your words but never lists them.
       render: text
     validations:
       required: true

@@ -20,6 +20,8 @@ export type ToOffscreen =
   | { target: 'offscreen'; type: 'settings'; settings: Settings }
   | { target: 'offscreen'; type: 'stop' }
   | { target: 'offscreen'; type: 'hello' } // the popup opened and asks for a snapshot
+  | { target: 'offscreen'; type: 'mark-mute'; id: number; wrong: boolean } // the popup: this recent mute was wrong, or was not after all
+  | { target: 'offscreen'; type: 'mark-missed' } // the popup: a word that should have been muted just played
   | { target: 'offscreen'; type: 'log'; text: string }; // from the service worker, for the diagnostics log
 
 export interface SubsStatus {
@@ -42,8 +44,34 @@ export interface Snapshot {
   live: LiveMuteCounts;
   /** Epoch ms when the session started. */
   startedAt: number;
+  /** The latest mutes, oldest first. Holds the words, so it must stay out of the diagnostics. */
+  recent: RecentMute[];
+  /** What the user marked in the popup, oldest first, for the diagnostics. Kept apart from `log`, which soon drops old lines. */
+  marks: Mark[];
   /** Recent status changes and errors, oldest first, for the popup's diagnostics. No words heard or muted. */
   log: string[];
+}
+
+export interface RecentMute {
+  /** Counts up from 1 within a session. */
+  id: number;
+  /** The word or phrase muted, for the popup only. */
+  word: string;
+  /** Epoch ms when the mute started to play. */
+  at: number;
+  /** The video's own time when it started, if known. */
+  mediaTime: number | null;
+  mode: SubsStatus['mode'];
+  lengthSec: number;
+}
+
+export interface Mark {
+  /** The mute that was marked as wrong, or null for a word that was missed. */
+  muteId: number | null;
+  /** Epoch ms of the mute, or of the click for a missed word. */
+  at: number;
+  /** A diagnostics line. Never names a word. */
+  text: string;
 }
 
 export interface LiveMuteCounts {
@@ -70,7 +98,9 @@ export type ToPopup =
     }
   | { target: 'popup'; type: 'status'; text: string }
   | ({ target: 'popup'; type: 'subs-status' } & SubsStatus)
-  | { target: 'popup'; type: 'muted' } // a muted word started to play
+  | { target: 'popup'; type: 'muted'; mute: RecentMute } // a muted word started to play
+  | { target: 'popup'; type: 'mute-marked'; id: number; wrong: boolean }
+  | { target: 'popup'; type: 'missed-marked'; at: number; mediaTime: number | null; mode: SubsStatus['mode'] }
   | { target: 'popup'; type: 'live-mute'; lateSec: number; missed: boolean } // a live mute was planned (or missed); lateSec is 0 when it was on time
   | { target: 'popup'; type: 'error'; message: string }
   | { target: 'popup'; type: 'log'; text: string }; // goes only into the diagnostics log

@@ -1,5 +1,5 @@
 // Decisions the offscreen document makes during a session, kept free of browser APIs. Pure.
-import type { Snapshot, SubsStatus, ToPopup } from '../shared/messages';
+import type { Mark, RecentMute, Snapshot, SubsStatus, ToPopup } from '../shared/messages';
 import type { OffsetEstimate, SyncState } from './calibrate';
 import type { MuteWindow } from './plan';
 
@@ -60,9 +60,23 @@ export function subsStatus(info: SubsInfo, delaySec: number): SubsStatus {
   return { mode: subtitlesActive(info.hasClock, info.state) ? 'subtitles' : 'delay', delaySec, text };
 }
 
-export const emptySnapshot = (nowMs = 0): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0, live: { words: 0, late: 0, missed: 0 }, startedAt: nowMs, log: [] });
+export const emptySnapshot = (nowMs = 0): Snapshot => ({ status: 'Starting…', subs: null, problem: null, muteCount: 0, live: { words: 0, late: 0, missed: 0 }, startedAt: nowMs, recent: [], marks: [], log: [] });
 
 export const LOG_LINES = 40;
+export const RECENT_MUTES = 20;
+export const MAX_MARKS = 20;
+
+const place = (mediaTime: number | null, mode: SubsStatus['mode']): string =>
+  `${mediaTime === null ? '' : ` at media ${mediaTime.toFixed(1)} s`} (${mode === 'subtitles' ? 'subtitles' : 'live'}`;
+
+/** A diagnostics line for a mute the user marked as wrong. It never names the word. */
+const wrongMark = (m: RecentMute): Mark => ({ muteId: m.id, at: m.at, text: `wrong mute${place(m.mediaTime, m.mode)}, ${m.lengthSec.toFixed(1)} s long)` });
+
+/** A diagnostics line for a word the user says got through. They click a moment after hearing it. */
+function missedMark(msg: Extract<ToPopup, { type: 'missed-marked' }>, last: RecentMute | undefined): Mark {
+  const before = last ? `last mute ${((msg.at - last.at) / 1000).toFixed(1)} s earlier` : 'nothing muted before it';
+  return { muteId: null, at: msg.at, text: `missed word, marked${place(msg.mediaTime, msg.mode)}, ${before})` };
+}
 
 function logLine(msg: ToPopup): string | null {
   switch (msg.type) {
@@ -94,7 +108,14 @@ export function applyToSnapshot(s: Snapshot, msg: ToPopup, nowMs = s.startedAt):
     case 'error':
       return { ...s, problem: msg.message };
     case 'muted':
-      return { ...s, muteCount: s.muteCount + 1 };
+      return { ...s, muteCount: s.muteCount + 1, recent: [...s.recent, msg.mute].slice(-RECENT_MUTES) };
+    case 'mute-marked': {
+      const mute = s.recent.find((m) => m.id === msg.id);
+      const others = s.marks.filter((m) => m.muteId !== msg.id);
+      return { ...s, marks: msg.wrong && mute ? [...others, wrongMark(mute)].slice(-MAX_MARKS) : others };
+    }
+    case 'missed-marked':
+      return { ...s, marks: [...s.marks, missedMark(msg, s.recent.at(-1))].slice(-MAX_MARKS) };
     case 'live-mute': {
       const { words, late, missed } = s.live;
       return { ...s, live: { words: words + 1, late: late + (!msg.missed && msg.lateSec > 0 ? 1 : 0), missed: missed + (msg.missed ? 1 : 0) } };

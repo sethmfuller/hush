@@ -655,6 +655,7 @@
         <li><a href="#builtin">The built-in list</a></li>
         <li><a href="#spoilers">Spoilers</a></li>
         <li><a href="#bleep">Silence or a bleep</a></li>
+        <li><a href="#recent">Recent mutes</a></li>
         <li><a href="#methods">How it mutes</a></li>
         <li><a href="#limits">Good to know</a></li>
         <li><a href="#privacy">Privacy</a></li>
@@ -824,6 +825,14 @@
   <p>Hush plays silence over a muted word. If that sounds like a dropout to you, check <b>Bleep instead of silence</b> in
     the popup to hear a short tone instead. You can switch while Hush is running.</p>
 
+  <h2 id="recent">Recent mutes and missed words</h2>
+  <p>While Hush is running, <b>Recent mutes</b> in the popup lists the last 20 mutes, with their time, method and length.
+    The words are blurred until you point at one. If a mute shouldn't have happened, click <b>This was wrong</b>.</p>
+  <p>If a word gets through, open the popup and click <b>Missed one</b> soon after you hear it. That marks the moment, not
+    the word.</p>
+  <p class="dim">What you mark goes into <b>Copy diagnostics</b>, without the words, so you can report it. Copy it before
+    you press <b>Stop</b>, which clears the list and the marks.</p>
+
   <h2 id="methods">How Hush chooses a muting method</h2>
   <p>Hush tries these in order and switches by itself. The popup shows which one is in use.</p>
   <ol class="methods">
@@ -862,8 +871,8 @@
     full <a href="https://github.com/sethmfuller/hush/blob/main/PRIVACY.md" target="_blank" rel="noopener">privacy
       policy</a>.</p>
   <p>To report a problem, click <b>Copy diagnostics</b> at the bottom of the popup and paste the result into your
-    report. It holds Hush's version, your browser version, the site's name, what Hush was doing and recent events. Your
-    word lists are counted, not copied, and nothing is sent unless you paste it somewhere yourself.</p>
+    report. It holds Hush's version, your browser version, the site's name, what Hush was doing, recent events and the
+    times of anything you marked in the popup. Your word lists are counted, not copied, no muted word is named, and nothing is sent unless you paste it somewhere yourself.</p>
 
 </main>
 </div>
