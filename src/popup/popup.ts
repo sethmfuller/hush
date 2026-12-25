@@ -40,7 +40,7 @@ function stateText(): [text: string, warn: boolean] {
   if (busy) return ['Starting…', false];
   if (!session) return ['Not listening to this tab', false];
   if (problem) return [problem, true];
-  if (blocked) return ['Chrome paused audio playback', true];
+  if (blocked) return ['The browser paused audio playback', true];
   if (muting) return ['Muting', false];
   if (silent) return ['No sound from the tab right now', false];
   return [status, false];
@@ -109,7 +109,7 @@ async function start(): Promise<void> {
   busy = false;
   const error = result ? result.error : 'Hush did not respond. Try again.';
   // Chrome's own message for its internal pages and the Web Store talks about activeTab.
-  startError = error && /cannot be captured|not been invoked/i.test(error) ? 'Chrome does not allow capturing this page' : error;
+  startError = error && /cannot be captured|not been invoked/i.test(error) ? 'The browser does not allow capturing this page' : error;
   render();
 }
 
