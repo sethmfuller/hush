@@ -4,6 +4,8 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 ## Unreleased
 
+## 1.2.0 – 2026-12-25
+
 ### Added
 
 - You can now hear a short bleep over each muted word instead of silence. Check **Bleep instead of silence** in the popup.
