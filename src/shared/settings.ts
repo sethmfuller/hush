@@ -13,6 +13,8 @@ export interface Settings {
   spoilersOn: boolean;
   /** Extra mute around a word whose position in a subtitle line is estimated. */
   subMarginSec: number;
+  /** Play a bleep over each muted word instead of silence. */
+  bleep: boolean;
 }
 
 export const SETTINGS_KEY = 'settings';
@@ -35,7 +37,7 @@ export interface StoredSettings extends Partial<Omit<Settings, 'words'>> {
   removedWords: string[];
 }
 
-export const DEFAULTS: Settings = { delaySec: 1.5, padSec: 0.1, words: DEFAULT_WORDS, spoilerWords: [], spoilersOn: false, subMarginSec: 0.35 };
+export const DEFAULTS: Settings = { delaySec: 1.5, padSec: 0.1, words: DEFAULT_WORDS, spoilerWords: [], spoilersOn: false, subMarginSec: 0.35, bleep: false };
 
 /** Everything to mute right now: the blocked words, plus the spoilers while they are on. */
 export const mutedEntries = (s: Settings): string[] => (s.spoilersOn ? [...s.words, ...s.spoilerWords] : s.words);
@@ -68,6 +70,7 @@ export function fromStored(raw: unknown, defaults: Settings = DEFAULTS): Setting
     words,
     spoilerWords: strings(raw.spoilerWords) ?? defaults.spoilerWords,
     spoilersOn: typeof raw.spoilersOn === 'boolean' ? raw.spoilersOn : defaults.spoilersOn,
+    bleep: typeof raw.bleep === 'boolean' ? raw.bleep : defaults.bleep,
   };
 }
 

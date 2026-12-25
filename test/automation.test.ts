@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildGainAutomation } from '../src/muter/automation';
+import { BLEEP_LEVEL, buildBleepAutomation, buildGainAutomation } from '../src/muter/automation';
 
 describe('buildGainAutomation', () => {
   it('schedules ramp down at the start and ramp up after the end for a future window', () => {
@@ -51,5 +51,20 @@ describe('buildGainAutomation', () => {
     for (const e of buildGainAutomation([{ from: 5.001, to: 5.5 }, { from: 7, to: 8 }], now)) {
       expect(e.time).toBeGreaterThanOrEqual(now);
     }
+  });
+});
+
+describe('buildBleepAutomation', () => {
+  const windows = [{ from: 4, to: 6 }, { from: 10, to: 11 }];
+
+  it('sounds exactly while the audio is muted', () => {
+    const mute = buildGainAutomation(windows, 5);
+    const bleep = buildBleepAutomation(windows, 5);
+    expect(bleep.map(({ op, time }) => ({ op, time }))).toEqual(mute.map(({ op, time }) => ({ op, time })));
+    expect(bleep.map((e) => e.value)).toEqual(mute.map((e) => (e.value === 0 ? BLEEP_LEVEL : 0)));
+  });
+
+  it('ramps back to silence when no window is left', () => {
+    expect(buildBleepAutomation([], 5, 0.01)).toEqual([{ op: 'ramp', time: 5.01, value: 0 }]);
   });
 });

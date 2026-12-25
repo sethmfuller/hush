@@ -44,6 +44,7 @@ export function formatDiagnostics(d: DiagnosticsInfo): string {
   lines.push(
     `Blocked words: ${s.words.length} (${added} added, ${removed} built-in removed)`,
     `Spoilers: ${s.spoilersOn ? 'on' : 'off'}, ${s.spoilerWords.length} listed`,
+    `Muted words: ${s.bleep ? 'bleep' : 'silence'}`,
     `Timing: delay ${s.delaySec} s, padding ${s.padSec} s, subtitle margin ${s.subMarginSec} s`,
   );
   if (snap && snap.log.length > 0) lines.push('', 'Recent events:', ...snap.log);

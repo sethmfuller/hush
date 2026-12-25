@@ -34,3 +34,11 @@ export function buildGainAutomation(windows: MuteWindow[], now: number, rampSec 
   }
   return events;
 }
+
+/** The bleep's gain while a word is muted: about 20 dB below full scale, easy to hear without being loud. */
+export const BLEEP_LEVEL = 0.1;
+
+/** Events for the bleep's gain: the inverse of the mute, so it sounds exactly while the audio is silent. */
+export function buildBleepAutomation(windows: MuteWindow[], now: number, rampSec = 0.01): AutoEvent[] {
+  return buildGainAutomation(windows, now, rampSec).map((e) => ({ ...e, value: (1 - e.value) * BLEEP_LEVEL }));
+}

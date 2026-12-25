@@ -2,7 +2,7 @@ import type { Message, ToPopup } from '../shared/messages';
 import { DEFAULTS, mutedEntries, type Settings } from '../shared/settings';
 import { compileBlocklist, WordMatcher, type RecWord } from '../muter/match';
 import { DEFAULT_PLAN, planMuteWindow, unclippedMuteWindow, type MuteWindow } from '../muter/plan';
-import { buildGainAutomation } from '../muter/automation';
+import { buildBleepAutomation, buildGainAutomation, type AutoEvent } from '../muter/automation';
 import { SubtitleSync } from '../muter/calibrate';
 import { ctxToMedia, mediaPosition, planFromMedia, toCtxSample, type ClockSample } from '../muter/mediaclock';
 import { applyToSnapshot, emptySnapshot, isMutingAt, planDelayChange, subsStatus, subtitlesActive as subsActive, wantedDelay } from '../muter/session';
@@ -18,17 +18,20 @@ import type { Recognizer } from '../recognizer/types';
 //   tab stream -> source -> DelayNode -> GainNode -> destination   (what you hear)
 //                      \-> AnalyserNode                            (silence check)
 //                      \-> tap worklet -> resample 16 kHz -> Recognizer -> matcher -> mute windows -> GainNode automation
+//   oscillator -> GainNode -> destination                          (the bleep, if switched on: opposite automation)
 
 declare const __TEST__: boolean;
 const dbg = { blocks: 0, fed: 0, events: 0, last: '' };
 if (__TEST__) setInterval(() => console.log('[dbg]', JSON.stringify(dbg)), 2000);
 
 const LEVEL_INTERVAL_MS = 50;
+const BLEEP_HZ = 1000;
 
 let ctx: AudioContext | null = null;
 let stream: MediaStream | null = null;
 let delay: DelayNode | null = null;
 let gain: GainNode | null = null;
+let bleepGain: GainNode | null = null;
 let tap: AudioWorkletNode | null = null;
 let timer: number | undefined;
 let zeroRunMs = 0;
@@ -38,8 +41,11 @@ let snapshot = emptySnapshot(Date.now());
 
 let settings: Settings = DEFAULTS;
 let matcher = new WordMatcher(compileBlocklist(mutedEntries(DEFAULTS)));
-/** `reported` is set once the popup has been told that the window started to play. */
-let windows: (MuteWindow & { reported?: boolean })[] = [];
+/**
+ * `reported` is set once the popup has been told that the window started to play.
+ * `replay` marks audio muted because it plays a second time, not because of a blocked word.
+ */
+let windows: (MuteWindow & { reported?: boolean; replay?: boolean })[] = [];
 let recognizer: Recognizer | null = null;
 let recognizerReady = false;
 let recognizerGen = 0;
@@ -63,7 +69,7 @@ function refreshDelay(): void {
   const now = ctx.currentTime;
   const change = planDelayChange(currentDelay, wantedDelay(subtitlesActive(), settings.delaySec), now);
   if (!change) return;
-  windows = change.windows.map((w) => ({ ...w, reported: true })); // muting a replay is not a muted word
+  windows = change.windows.map((w) => ({ ...w, reported: true, replay: true })); // muting a replay is not a muted word
   currentDelay = change.delaySec;
   delay.delayTime.setValueAtTime(currentDelay, now);
 }
@@ -141,15 +147,21 @@ window.addEventListener('error', (e) => log(`uncaught: ${e.message}`));
 window.addEventListener('unhandledrejection', (e) => log(`unhandled: ${String(e.reason)}`));
 
 function applyAutomation(): void {
-  if (!ctx || !gain) return;
+  if (!ctx || !gain || !bleepGain) return;
   const now = ctx.currentTime;
-  const p = gain.gain;
+  schedule(gain.gain, buildGainAutomation([...windows, ...subWindows], now), now);
+  const bleeped = settings.bleep ? [...windows.filter((w) => !w.replay), ...subWindows] : [];
+  schedule(bleepGain.gain, buildBleepAutomation(bleeped, now), now);
+}
+
+/** Replace what is scheduled on `p` from `now` on. */
+function schedule(p: AudioParam, events: AutoEvent[], now: number): void {
   if (typeof p.cancelAndHoldAtTime === 'function') p.cancelAndHoldAtTime(now);
   else {
     p.cancelScheduledValues(now);
     p.setValueAtTime(p.value, now);
   }
-  for (const e of buildGainAutomation([...windows, ...subWindows], now)) {
+  for (const e of events) {
     if (e.op === 'set') p.setValueAtTime(e.value, e.time);
     else p.linearRampToValueAtTime(e.value, e.time);
   }
@@ -261,6 +273,13 @@ async function startCapture(streamId: string, initial: Settings): Promise<void> 
   delay.delayTime.value = currentDelay;
   gain = ctx.createGain();
   source.connect(delay).connect(gain).connect(ctx.destination);
+  // Runs all the time, silent between words, so a bleep starts exactly on time.
+  const oscillator = ctx.createOscillator();
+  oscillator.frequency.value = BLEEP_HZ;
+  bleepGain = ctx.createGain();
+  bleepGain.gain.value = 0;
+  oscillator.connect(bleepGain).connect(ctx.destination);
+  oscillator.start();
 
   const analyser = ctx.createAnalyser();
   analyser.fftSize = 2048;
@@ -322,6 +341,7 @@ async function stopCapture(): Promise<void> {
   ctx = null;
   delay = null;
   gain = null;
+  bleepGain = null;
   resampler = null;
   windows = [];
 }
