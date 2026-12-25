@@ -4,6 +4,10 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 ## Unreleased
 
+### Added
+
+- One more mild phrase on the built-in list, a variant of ones already there. The full list is in the guide.
+
 ## 1.2.0 – 2026-12-25
 
 ### Added
