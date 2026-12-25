@@ -14,6 +14,7 @@ For each site below, play about five minutes of something with dialogue and chec
 - [ ] Fullscreen fills the screen, and leaving fullscreen puts the window back.
 - [ ] **Alt+Shift+H** stops Hush, and pressing it again starts it.
 - [ ] Closing the tab stops Hush and clears the badge.
+- [ ] Prime Video and YouTube only: before **Start**, the icon shows **OFF** a moment after the video starts to play with sound, and loses it when the video is paused or muted. It comes back after **Stop** while the video plays.
 
 | Site | Expected mode | Result |
 | --- | --- | --- |

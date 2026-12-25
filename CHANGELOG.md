@@ -7,6 +7,7 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 ### Added
 
 - Five more mild phrases on the built-in list, variants of ones already there. The full list is in the guide.
+- A reminder when Hush is off: while a video plays with sound on Prime Video or YouTube and Hush isn't running on that tab, its icon shows **OFF**.
 
 ## 1.2.0 – 2026-12-25
 
