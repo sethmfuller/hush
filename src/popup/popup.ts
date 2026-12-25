@@ -291,6 +291,12 @@ spoilersOn.addEventListener('change', () => {
   void saveSettings({ spoilersOn: spoilersOn.checked }).catch(() => spoilerEditor.note('Could not save. Try again.', true));
 });
 
+const bleep = $<HTMLInputElement>('bleep');
+bleep.addEventListener('change', () => {
+  // On failure, go back to showing what is saved.
+  void saveSettings({ bleep: bleep.checked }).catch(() => loadSettings().then(showSettings));
+});
+
 function showSettings(s: Settings): void {
   wordEditor.render(s);
   spoilerEditor.render(s);
@@ -299,6 +305,7 @@ function showSettings(s: Settings): void {
   count.textContent = s.spoilersOn ? `On${s.spoilerWords.length ? ` · ${s.spoilerWords.length}` : ''}` : 'Off';
   count.classList.toggle('on', s.spoilersOn);
   spoilersOn.checked = s.spoilersOn;
+  bleep.checked = s.bleep;
 }
 
 chrome.storage.onChanged.addListener((changes, area) => {

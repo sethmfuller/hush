@@ -38,7 +38,7 @@ describe('fromStored', () => {
   });
 
   it('drops values of the wrong type or out of range', () => {
-    const s = fromStored({ schemaVersion: 2, delaySec: 'slow', padSec: -1, spoilersOn: 'yes', spoilerWords: ['ok', 3], addedWords: 'kiwi' }, defaults);
+    const s = fromStored({ schemaVersion: 2, delaySec: 'slow', padSec: -1, spoilersOn: 'yes', bleep: 1, spoilerWords: ['ok', 3], addedWords: 'kiwi' }, defaults);
     expect(s).toEqual({ ...defaults, spoilerWords: ['ok'] });
   });
 });
@@ -52,13 +52,14 @@ describe('toStored', () => {
       subMarginSec: defaults.subMarginSec,
       spoilerWords: ['who wins'],
       spoilersOn: false,
+      bleep: false,
       addedWords: ['kiwi'],
       removedWords: ['banana', 'cherry'],
     });
   });
 
   it('round-trips', () => {
-    const s: Settings = { ...defaults, words: ['kiwi', 'cherry'], spoilersOn: true };
+    const s: Settings = { ...defaults, words: ['kiwi', 'cherry'], spoilersOn: true, bleep: true };
     expect(fromStored(toStored(s, defaults), defaults)).toEqual(s);
   });
 });

@@ -68,6 +68,10 @@ Spoiler muting works best with subtitles, on Prime Video and YouTube, because su
 
 On Prime Video, turn captions on in the player so Hush can use them as a backup. On YouTube you don't need to: if captions are off, Hush switches them on out of sight for a moment to load the subtitle file, then puts your setting back.
 
+### Silence or a bleep
+
+Hush plays silence over a muted word. Check **Bleep instead of silence** in the popup to hear a short tone instead, so it's clear that something was cut. You can switch while Hush is running.
+
 ## How Hush chooses a muting method
 
 Hush tries these methods in order and switches automatically. The popup shows whether it is using subtitles or the audio delay.
