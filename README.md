@@ -5,7 +5,7 @@
 [![CI](https://github.com/sethmfuller/hush/actions/workflows/ci.yml/badge.svg)](https://github.com/sethmfuller/hush/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-A Chrome extension that mutes words you choose in any tab's audio, such as profanity in a video. Speech is recognized on your computer, so audio never leaves it.
+A browser extension for Chrome and Microsoft Edge that mutes words you choose in any tab's audio, such as profanity in a video. Speech is recognized on your computer, so audio never leaves it.
 
 <img src="store/screenshot-1-subtitles.png" width="720" alt="Hush muting a word in a video's captions on a streaming site, with the popup showing it is using subtitles with no delay" />
 
@@ -23,9 +23,9 @@ Hush is free. If it helps you, you can support its development:
 
 ## Install
 
-You need Chrome 116 or later.
+You need Chrome 116 or later, or an up-to-date Microsoft Edge.
 
-**[Add Hush to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/hush/hhmopoeplfgkodmgkejjihheeokkadjh).** Chrome keeps it up to date.
+**[Add Hush to Chrome from the Chrome Web Store](https://chromewebstore.google.com/detail/hush/hhmopoeplfgkodmgkejjihheeokkadjh).** Chrome keeps it up to date. In Edge, open the same link and allow extensions from other stores when Edge asks; Hush is not in the Microsoft Edge Add-ons store yet.
 
 To try a build before it reaches the store, load it as an unpacked extension instead:
 
@@ -99,7 +99,7 @@ On YouTube, subtitles work on videos and Shorts, not live streams. During ads, H
 - Some words will get through, especially over loud music or sound effects.
 - Each mute also covers a little of the speech around the word.
 - Words missing from the subtitles are not muted while Hush is using them.
-- Chrome's own pages (`chrome://`) can't be captured.
+- The browser's own pages (`chrome://` or `edge://`) and extension stores can't be captured.
 
 ## How it works
 

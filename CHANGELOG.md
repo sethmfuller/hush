@@ -8,6 +8,10 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 - Five more mild phrases on the built-in list, variants of ones already there. The full list is in the guide.
 
+### Changed
+
+- The popup, the guide and the privacy policy no longer assume you're using Chrome, because Hush works in Microsoft Edge too.
+
 ## 1.2.0 – 2026-12-25
 
 ### Added
