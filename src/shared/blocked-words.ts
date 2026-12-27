@@ -195,8 +195,13 @@ export const DEFAULT_WORD_GROUPS: WordGroup[] = [
       'futz*',
       'screwed',
       'screwup*',
+      // Listed one by one because `suck*` would also match "suckle".
+      'suck',
       'sucks',
       'sucked',
+      'sucking',
+      'sucker',
+      'suckers',
       'sucky',
       'suckier',
       'suckiest',
@@ -206,7 +211,7 @@ export const DEFAULT_WORD_GROUPS: WordGroup[] = [
   {
     title: 'Phrases and abbreviations',
     // A phrase mutes all its words, but only when they come together, so its words stay unmuted
-    // on their own ("suck", "screw", "bite"). Spelled-out letters cover the recognizer, which
+    // on their own ("screw", "bite"). Spelled-out letters cover the recognizer, which
     // often hears an abbreviation as separate letters.
     words: [
       'wtf',

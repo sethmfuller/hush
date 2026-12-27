@@ -7,7 +7,7 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 ### Added
 
 - Five more mild phrases on the built-in list, variants of ones already there. The full list is in the guide.
-- More words on the built-in list: several sexual and sexuality terms with their variants, and one more form of a mild word.
+- More words on the built-in list: several sexual and sexuality terms with their variants, and more forms of a mild word, which is now muted on its own too.
 
 ## 1.2.0 – 2026-12-25
 
