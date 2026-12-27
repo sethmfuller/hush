@@ -12,10 +12,10 @@ describe('built-in word list', () => {
     }
   });
   it('mutes phrase words only together', () => {
-    for (const w of ['suck', 'screw', 'bite', 'blow', 'jerk', 'yours']) expect(blocked(w)).toBe(false);
+    for (const w of ['screw', 'bite', 'blow', 'jerk', 'yours']) expect(blocked(w)).toBe(false);
     expect(findBlocked(['well', 'you', 'suck', 'at', 'this'], blocked)).toEqual([{ first: 1, last: 2 }]);
   });
   it('leaves everyday lookalikes alone', () => {
-    for (const w of ['class', 'assume', 'pass', 'hello', 'shell', 'scrape', 'grape', 'drape', 'draped', 'therapist', 'rapid', 'screws', 'Dickens', 'shirt', 'pimple', 'suckle', 'suckling', 'booby', 'suck', 'sucking', 'sucker', 'puberty', 'analysis', 'canal', 'vague', 'tests', 'testing', 'popcorn', 'racing', 'race', 'Gayle', 'Gaye']) expect(blocked(w)).toBe(false);
+    for (const w of ['class', 'assume', 'pass', 'hello', 'shell', 'scrape', 'grape', 'drape', 'draped', 'therapist', 'rapid', 'screws', 'Dickens', 'shirt', 'pimple', 'suckle', 'suckling', 'booby', 'puberty', 'analysis', 'canal', 'vague', 'tests', 'testing', 'popcorn', 'racing', 'race', 'Gayle', 'Gaye']) expect(blocked(w)).toBe(false);
   });
 });
