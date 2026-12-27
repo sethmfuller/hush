@@ -1,12 +1,14 @@
-import type { Message, Snapshot, StartResult } from '../shared/messages';
+import type { Message, RecentMute, Snapshot, StartResult } from '../shared/messages';
 import { formatDiagnostics } from '../shared/diagnostics';
 import { applyToSnapshot } from '../muter/session';
 import { pct, toDb } from '../shared/level';
+import { formatMediaTime } from '../shared/media-time';
 import { showMode } from '../shared/mode';
 import { watchSession, type Session } from '../shared/session';
 import { DEFAULT_WORDS } from '../shared/blocked-words';
 import { SETTINGS_KEY, loadSettings, saveSettings, type Settings } from '../shared/settings';
 import { MAX_PHRASE_WORDS, parseNewWords } from '../muter/match';
+import { MASKED } from '../muter/subtitles';
 import { createTerrain } from './terrain';
 
 // Chrome closes the popup whenever it loses focus, so it holds no state of its own:
@@ -59,11 +61,72 @@ function render(): void {
   $('switchTab').hidden = !elsewhere || busy || tab?.id === undefined;
   $('live').hidden = session === null;
   $('card').classList.toggle('muting', session !== null && muting);
+  $('recent').hidden = session === null;
 }
 
 function renderCount(): void {
   $('count').textContent = muteCount === 0 ? 'Nothing muted yet' : `${muteCount} ${muteCount === 1 ? 'word' : 'words'} muted`;
 }
+
+// ---- recent mutes ----
+
+const recentList = $('recent').querySelector<HTMLElement>('.items')!;
+const rows = new Map<number, HTMLLIElement>();
+
+/** The video's own time, or the time of day when it is not known. */
+const timeLabel = (mediaTime: number | null, at: number): string => (mediaTime === null ? new Date(at).toLocaleTimeString() : formatMediaTime(mediaTime));
+
+function recentRow(m: RecentMute): HTMLLIElement {
+  const li = document.createElement('li');
+  const about = document.createElement('div');
+  const word = document.createElement('div');
+  word.className = 'word';
+  word.textContent = m.word === MASKED ? 'censored caption' : m.word;
+  const when = document.createElement('div');
+  when.className = 'when';
+  const time = timeLabel(m.mediaTime, m.at);
+  when.textContent = `${time} · ${m.mode === 'subtitles' ? 'subtitles' : 'live'} · ${m.lengthSec.toFixed(1)} s`;
+  about.append(word, when);
+  const wrong = document.createElement('button');
+  wrong.type = 'button';
+  wrong.className = 'small';
+  wrong.setAttribute('aria-label', `The mute at ${time} was wrong`);
+  wrong.addEventListener('click', () => {
+    void send({ target: 'offscreen', type: 'mark-mute', id: m.id, wrong: wrong.getAttribute('aria-pressed') !== 'true' });
+  });
+  li.append(about, wrong);
+  return li;
+}
+
+/** Newest first. New rows wait while the pointer is on the list, so a button never moves from under it. */
+function renderRecent(): void {
+  const recent = snap?.recent ?? [];
+  if (!recentList.matches(':hover') || recent.length === 0) {
+    const ids = new Set(recent.map((m) => m.id));
+    for (const [id, li] of rows) {
+      if (ids.has(id)) continue;
+      li.remove();
+      rows.delete(id);
+    }
+    for (const m of recent) {
+      if (rows.has(m.id)) continue;
+      const li = recentRow(m);
+      rows.set(m.id, li);
+      recentList.prepend(li);
+    }
+  }
+  const marked = new Set(snap?.marks.map((m) => m.muteId));
+  for (const [id, li] of rows) {
+    const button = li.querySelector('button')!;
+    button.setAttribute('aria-pressed', String(marked.has(id)));
+    button.textContent = marked.has(id) ? 'Marked wrong' : 'This was wrong';
+  }
+  recentList.hidden = rows.size === 0;
+  $('recent').querySelector('.count')!.textContent = recent.length ? String(recent.length) : 'None yet';
+}
+recentList.addEventListener('pointerleave', renderRecent);
+
+$('missed').addEventListener('click', () => void send({ target: 'offscreen', type: 'mark-missed' }));
 
 chrome.runtime.onMessage.addListener((msg: Message) => {
   if (msg.target !== 'popup' || !session) return;
@@ -74,6 +137,9 @@ chrome.runtime.onMessage.addListener((msg: Message) => {
       ({ status, problem, muteCount } = msg.snapshot);
       showMode(msg.snapshot.subs);
       renderCount();
+      rows.clear(); // a new session numbers its mutes from 1 again
+      recentList.replaceChildren();
+      renderRecent();
       break;
     case 'level':
       $('out').style.width = `${pct(toDb(msg.outPeak))}%`;
@@ -91,7 +157,14 @@ chrome.runtime.onMessage.addListener((msg: Message) => {
     case 'muted':
       muteCount++;
       renderCount();
+      renderRecent();
       terrain?.pulse();
+      break;
+    case 'mute-marked':
+      renderRecent();
+      break;
+    case 'missed-marked':
+      $('missedNote').textContent = `Marked at ${timeLabel(msg.mediaTime, msg.at)}. To report it, click Copy diagnostics before you stop Hush.`;
       break;
     case 'error':
       problem = msg.message;
@@ -325,6 +398,8 @@ await watchSession((s) => {
   $('out').style.width = '0';
   showMode(null);
   renderCount();
+  renderRecent();
+  $('missedNote').textContent = '';
   render();
   if (s) void send({ target: 'offscreen', type: 'hello' });
 });

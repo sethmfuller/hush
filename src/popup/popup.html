@@ -43,8 +43,12 @@
   #mode[data-mode=delay] { color: var(--warn); }
   #subs { margin-top: 2px; color: var(--dim); font-size: 12px; }
 
-  #count { margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; }
-
+  .tally { display: flex; align-items: center; gap: 8px; margin-top: 10px; padding-top: 9px; border-top: 1px solid var(--line); font-size: 12px; }
+  #count { flex: 1; }
+  .small { flex: none; padding: 3px 9px; border-radius: 6px; background: #2b414b; font-size: 12px; font-weight: 600; }
+  .small:hover { background: #35505c; }
+  .small[aria-pressed=true] { background: none; color: var(--warn); }
+  #missedNote { margin-top: 6px; color: var(--dim); font-size: 12px; }
 
   .list { margin-top: 10px; border-radius: 8px; background: var(--card); }
   .list summary { display: flex; align-items: center; gap: 8px; padding: 9px 12px; border-radius: 8px; cursor: pointer; list-style: none; }
@@ -71,11 +75,15 @@
   .items li + li { border-top: 1px solid var(--line); }
   .items li span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   /* Blocked words stay smeared sideways until pointed at or their remove button has focus. */
-  #words .items li span { filter: url(#smear); }
-  #words .items li:hover span, #words .items li:focus-within span { filter: none; }
+  #words .items li span, #recent .word { filter: url(#smear); }
+  #words .items li:hover span, #words .items li:focus-within span, #recent li:hover .word, #recent li:focus-within .word { filter: none; }
+  #recent li { gap: 8px; padding: 5px 2px; }
+  #recent li > div { flex: 1; min-width: 0; }
+  #recent .word { overflow-wrap: anywhere; }
+  #recent .when { color: var(--dim); font-size: 12px; }
   .defs { position: absolute; width: 0; height: 0; }
-  .items button { flex: none; width: 28px; height: 26px; color: var(--dim); font-size: 16px; line-height: 1; }
-  .items button:hover { color: var(--mute); }
+  .editor .items button:not(.small) { flex: none; width: 28px; height: 26px; color: var(--dim); font-size: 16px; line-height: 1; }
+  .items button:not(.small):hover { color: var(--mute); }
   .items :focus-visible { outline-offset: -2px; }
   .reset { margin-top: 8px; padding: 0; color: var(--teal); font-size: 12px; font-weight: 600; }
   .reset:hover { text-decoration: underline; }
@@ -111,9 +119,21 @@
     <div class="meter" title="What you hear"><div id="out"></div></div>
     <div id="mode" hidden></div>
     <div id="subs" hidden></div>
-    <div id="count">Nothing muted yet</div>
+    <div class="tally">
+      <div id="count">Nothing muted yet</div>
+      <button class="small" id="missed" type="button" title="Marks the moment a word got through, for your bug report. No word is noted.">Missed one</button>
+    </div>
+    <div id="missedNote" role="status"></div>
   </div>
 </section>
+
+<details class="list" id="recent" hidden>
+  <summary><span>Recent mutes</span><span class="count"></span></summary>
+  <div class="editor">
+    <p class="about">Point at a word to read it. Marking a mute as wrong adds its time, never the word, to <b>Copy diagnostics</b>. The list is cleared when you stop Hush.</p>
+    <ul class="items" aria-label="Recent mutes"></ul>
+  </div>
+</details>
 
 <details class="list" id="words">
   <summary><span>Edit blocked words</span><span class="count"></span></summary>

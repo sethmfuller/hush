@@ -32,6 +32,21 @@ describe('formatDiagnostics', () => {
     for (const w of ['kiwi', 'apple', 'banana', 'who wins']) expect(text).not.toContain(w);
   });
 
+  it('lists what the user marked, without the words of recent mutes', () => {
+    expect(formatDiagnostics(base)).not.toContain('Marked in the popup');
+    const text = formatDiagnostics({
+      ...base,
+      snapshot: {
+        ...base.snapshot!,
+        startedAt: 1000,
+        recent: [{ id: 1, word: 'kiwi', at: 3000, mediaTime: 62, mode: 'subtitles', lengthSec: 0.8 }],
+        marks: [{ muteId: 1, at: 3000, text: 'wrong mute at media 62.0 s (subtitles, 0.8 s long)' }],
+      },
+    });
+    expect(text).toContain('Marked in the popup:\n+2.0s wrong mute at media 62.0 s (subtitles, 0.8 s long)');
+    expect(text).not.toContain('kiwi');
+  });
+
   it('works when nothing is running', () => {
     const text = formatDiagnostics({ ...base, running: 'no', snapshot: null, startError: 'Chrome does not allow capturing this page', pageHost: null });
     expect(text).toContain('Start error: Chrome does not allow capturing this page');
