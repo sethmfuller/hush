@@ -37,10 +37,30 @@ async function sendToOffscreen(msg: ToOffscreen, attempts = 40): Promise<void> {
 }
 
 // "ON" rather than something like "REC": Hush never records, and the badge should not suggest it does.
-async function setBadge(text: string, color = '#2fb5ad', textColor = '#06201f'): Promise<void> {
+async function setBadge(text: string): Promise<void> {
   await chrome.action.setBadgeText({ text });
-  await chrome.action.setBadgeBackgroundColor({ color });
-  await chrome.action.setBadgeTextColor({ color: textColor });
+  await chrome.action.setBadgeBackgroundColor({ color: BADGE_COLOR });
+  await chrome.action.setBadgeTextColor({ color: BADGE_TEXT_COLOR });
+}
+const BADGE_COLOR = '#2fb5ad';
+const BADGE_TEXT_COLOR = '#06201f';
+
+/**
+ * Marks the icon on one tab only, over the badge the other tabs show, or with null takes the mark
+ * off. Chrome cannot unset a tab's colors, so they go back to the usual ones. It drops the mark by
+ * itself when the tab loads another page.
+ */
+async function markTab(tabId: number, mark: { text: string; title: string } | null): Promise<void> {
+  await chrome.action.setBadgeBackgroundColor({ tabId, color: mark ? '#f0c264' : BADGE_COLOR });
+  await chrome.action.setBadgeTextColor({ tabId, color: BADGE_TEXT_COLOR });
+  await chrome.action.setTitle({ tabId, title: mark?.title ?? 'Hush' });
+  await chrome.action.setBadgeText(mark ? { tabId, text: mark.text } : { tabId }); // without text, the tab shows the shared badge again
+}
+
+/** Chrome only lets Hush start when the user asks, so while a video plays without it, the icon says so. */
+async function remindOff(tabId: number, playing: boolean): Promise<void> {
+  if ((await getSession())?.tabId === tabId) return;
+  await markTab(tabId, playing ? { text: 'OFF', title: 'Hush is off for this video. Click, then press Start.' } : null);
 }
 
 function getStreamId(targetTabId: number): Promise<string> {
@@ -109,6 +129,7 @@ async function start(tabId: number, tabTitle: string): Promise<StartResult> {
       settings: await loadSettings(),
     });
     await setBadge('ON');
+    await markTab(tabId, null).catch(() => {}); // the tab may have closed
     const tab = await chrome.tabs.get(tabId).catch(() => null);
     if (tab) diagLog(`window at start: ${await windowState(tab.windowId)}`);
     void askForSubtitles(tabId);
@@ -120,10 +141,15 @@ async function start(tabId: number, tabTitle: string): Promise<StartResult> {
   }
 }
 
+function tellStopped(tabId: number): void {
+  chrome.tabs.sendMessage(tabId, { target: 'content', type: 'stopped' } satisfies Message).catch(() => {});
+}
+
 async function stop(): Promise<void> {
   const s = await getSession();
-  if (s) chrome.tabs.sendMessage(s.tabId, { target: 'content', type: 'stopped' } satisfies Message).catch(() => {});
   await setSession(null);
+  // After the session is cleared, because the page answers at once if its video is still playing.
+  if (s) tellStopped(s.tabId);
   // Leaving the window fullscreen after Hush stops would strand it there.
   const savedWindow = (await chrome.storage.session.get(FULLSCREEN_KEY))[FULLSCREEN_KEY] as SavedWindow | undefined;
   if (savedWindow) await restoreWindow(savedWindow).catch(() => {});
@@ -169,11 +195,13 @@ chrome.commands.onCommand.addListener((command, tab) => {
     const { error } = await start(tabId, tab.title ?? '');
     if (!error) return;
     // There is no popup to show the error in, so flag it on the icon for a moment.
-    await chrome.action.setTitle({ title: `Hush could not start: ${error}` });
-    await setBadge('!', '#f0c264');
+    await markTab(tabId, { text: '!', title: `Hush could not start: ${error}` });
     setTimeout(() => {
-      void chrome.action.setTitle({ title: 'Hush' });
-      void getSession().then((now) => (now ? undefined : setBadge('')));
+      void (async () => {
+        if ((await getSession())?.tabId === tabId) return; // started since, which took the mark off
+        await markTab(tabId, null);
+        tellStopped(tabId); // brings back the reminder that Hush is off
+      })().catch(() => {}); // the tab may be gone
     }, 4000);
   })()
     .catch((err: unknown) => console.error('shortcut', err))
@@ -345,6 +373,9 @@ chrome.runtime.onMessage.addListener((msg: Message, sender, sendResponse) => {
     return true; // answered asynchronously
   }
   if (msg.type === 'stop') void stop();
+  else if (msg.type === 'playing') {
+    if (sender.tab?.id !== undefined) void remindOff(sender.tab.id, msg.on).catch(() => {}); // the tab may be gone
+  }
   else if (msg.type === 'page-fullscreen') {
     if (sender.tab?.id !== undefined) queueFullscreen(sender.tab.id, msg.on, 'page', { pageHeight: msg.pageHeight, screenHeight: msg.screenHeight });
   } else if (msg.type === 'page-log') {

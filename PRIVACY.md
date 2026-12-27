@@ -14,7 +14,7 @@ Hush is a Chrome extension that mutes words you choose in a browser tab's audio.
 
 **Tab audio.** When you press Start, Hush captures the audio of that tab only. It recognizes speech on your computer, with a speech recognizer that is part of the extension, and plays the audio back with the words you chose muted. Audio is processed in memory while Hush is running and is never stored or sent anywhere. Hush stops capturing when you press Stop or close the tab.
 
-**Subtitles and captions on Prime Video and YouTube.** On these sites, Hush reads the subtitle or caption text that the video player uses, so it can mute words on time, and it blanks muted words in the captions shown on screen. On Prime Video, it may download the English subtitle file from Amazon's servers, the same file the player offers. On YouTube, it may ask the player to load the English caption track. This text is used on your computer while the page is open and is never stored or sent anywhere else.
+**Subtitles and captions on Prime Video and YouTube.** On these sites, Hush reads the subtitle or caption text that the video player uses, so it can mute words on time, and it blanks muted words in the captions shown on screen. On Prime Video, it may download the English subtitle file from Amazon's servers, the same file the player offers. On YouTube, it may ask the player to load the English caption track. Hush also checks whether a video is playing with sound, so its icon can remind you when it is off. All of this is used on your computer while the page is open and is never stored or sent anywhere else.
 
 **Subtitles on other sites.** When you start Hush on another site, it adds a small script, part of the extension, to that tab only. The script reads the English subtitle track that the page's video player offers through the browser's standard subtitle feature, if there is one, and the video's position. If the track is switched off, Hush loads it without showing it, and switches it off again when you stop. This text is used on your computer while the page is open and is never stored or sent anywhere else.
 
@@ -31,7 +31,7 @@ Hush is a Chrome extension that mutes words you choose in a browser tab's audio.
 - **Storage:** to save your word lists and settings.
 - **Active tab:** to start on the tab where you opened Hush, and to show its title.
 - **Scripting:** to add the subtitle-track script to that tab, on sites other than Prime Video and YouTube. It works only on the tab you start Hush on, through the active tab permission.
-- **Access to Prime Video, Amazon and YouTube pages:** to read subtitles and the video's position there, and to blank muted words in captions. On Amazon's sites this covers only Prime Video pages (addresses with `/gp/video/` or `/dp/`), not shopping, cart or account pages.
+- **Access to Prime Video, Amazon and YouTube pages:** to read subtitles and the video's position there, and to blank muted words in captions, and to show on the icon that Hush is off while a video plays. On Amazon's sites this covers only Prime Video pages (addresses with `/gp/video/` or `/dp/`), not shopping, cart or account pages.
 
 ## Changes and contact
 

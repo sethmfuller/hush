@@ -1,6 +1,7 @@
 // Isolated-world script on YouTube: parses the caption files found by hook-main.ts and reports
 // the video's clock, so the audio engine can schedule mutes ahead of time.
 import type { Message } from '../shared/messages';
+import { OffReminder } from '../shared/off-reminder';
 import { pageData } from '../shared/page-message';
 import { compileBlocklist, type Blocklist } from '../muter/match';
 import { cleanCaption } from '../prime/captions';
@@ -79,7 +80,7 @@ window.addEventListener('message', (e: MessageEvent<unknown>) => {
 chrome.runtime.onMessage.addListener((m: Message) => {
   if (m.target !== 'content') return;
   active = m.type === 'resend';
-  if (!active) return;
+  if (!active) return offReminder.reset();
   sendFiles();
   last = ''; // report the clock even if the video is paused
   tick();
@@ -87,6 +88,7 @@ chrome.runtime.onMessage.addListener((m: Message) => {
 
 const findPlayer = (): HTMLElement | null => document.getElementById(location.pathname.startsWith('/shorts/') ? 'shorts-player' : 'movie_player');
 
+const offReminder = new OffReminder();
 let last = '';
 function tick(): void {
   const id = pageVideoId(location.href);
@@ -102,6 +104,9 @@ function tick(): void {
   const player = findPlayer();
   watchCaptions(player);
   const v = player?.querySelector('video');
+  // Ads count as playing here, so the icon does not change around them.
+  const audible = offReminder.update(id !== null && !!v && !v.paused && !v.seeking && v.readyState >= 3 && !v.muted && v.volume > 0, Date.now());
+  if (audible !== null) send({ target: 'background', type: 'playing', on: audible });
   // Ads play in the same video element but have their own clock and speech.
   const usable = id !== null && v && !player!.classList.contains('ad-showing');
   const state = !usable ? 'none' : v.paused || v.seeking || v.readyState < 3 ? 'paused' : 'playing';
@@ -123,6 +128,11 @@ function tick(): void {
   if (state === 'playing') requestCaptions();
 }
 const timer = setInterval(tick, 250);
+
+// The icon loses its mark when the page is left, even if the page comes back from the back/forward cache.
+window.addEventListener('pageshow', (e) => {
+  if (e.persisted) offReminder.reset();
+});
 
 // Chrome does not always tell the extension when a captured tab goes fullscreen, so report it from
 // the page. The service worker ignores this unless the tab is being captured.
