@@ -72,7 +72,7 @@ Hush mutes words the user chooses in the audio of a browser tab, such as profani
 | Permission | Justification |
 | --- | --- |
 | `tabCapture` | Captures the audio of the tab the user starts Hush on, so it can recognize speech on the device and play the audio back with the chosen words muted. |
-| `offscreen` | Captured audio is processed with Web Audio and an on-device speech recognizer, which must keep running after the popup closes. Chrome requires an offscreen document for this. |
+| `offscreen` | Captured audio is processed with Web Audio and an on-device speech recognizer, which must keep running after the popup closes. The browser requires an offscreen document for this. |
 | `storage` | Saves the user's blocked words, spoilers and settings on the device, and the tab Hush is running on so the popup can show it. |
 | `activeTab` | Hush starts only on the tab where the user opened the popup and pressed Start, and shows that tab's title. On sites other than Prime Video and YouTube, this temporary access also lets the `scripting` permission run Hush's subtitle-track script on that tab. |
 | `scripting` | When the user starts Hush on a site without its own content script, Hush injects a script, from the package, into that tab only, under the `activeTab` grant. It reads the English subtitle track of the page's video through the standard HTML5 text track API, and the video's playback position, so words are muted on time without delaying the audio. Nothing is sent off the device, and the script ends when the page closes or reloads. |

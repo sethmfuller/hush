@@ -4,6 +4,10 @@ What changed in each version of Hush, newest first. Each release's notes on GitH
 
 ## Unreleased
 
+### Changed
+
+- The popup, the guide and the privacy policy no longer assume you're using Chrome, because Hush works in Microsoft Edge too.
+
 ## 1.2.1 – 2026-12-27
 
 ### Added
